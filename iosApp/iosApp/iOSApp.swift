@@ -47,6 +47,10 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
             FBAdSettings.setAdvertiserTrackingEnabled(enabled as! Bool)
         }
 
+        // The Meta SDK isn't exposed to the KMP cinterop either. Must be registered before the
+        // app start actions run, MetaAppEventsImpl is one of them.
+        MetaAppEventsBridge.shared.setDelegate(delegate: MetaAppEventsHandler())
+
         #if !DEBUG
         // Kotlin objects are exposed through `shared`. Calling `CrashlyticsInitializer.initialize()`
         // on the type resolves to NSObject's `+initialize` instead, which silently does nothing.

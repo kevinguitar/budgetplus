@@ -24,6 +24,20 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Meta SDK, for the ad campaign attribution. Everything starts disabled,
+	     MetaAppEventsImpl turns the SDK on once the user can be tracked, and logs every event
+	     itself. Both IDs are in the Meta App Dashboard: App settings > Basic for the app ID,
+	     App settings > Advanced > Security for the client token. -->
+	<key>FacebookAppID</key>
+	<string>1549206848815980</string>
+	<key>FacebookClientToken</key>
+	<string>bd84b82c9519471eeef74ef515bcb2df</string>
+	<key>FacebookDisplayName</key>
+	<string>Budget+</string>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<false/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<false/>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
