@@ -11,6 +11,7 @@
 			     from the active GoogleService-Info.plist, so both prod and stage can coexist here. -->
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>com.googleusercontent.apps.919948371655-i8noojqeh3i6mi5h37dlmgggf5ktegob</string>
 				<string>com.googleusercontent.apps.919948371655-p843lc956elmq7ohi5ji6rlrukua2fmt</string>
 				<string>com.googleusercontent.apps.234799301831-llffmr6mfnglcm5b9oj40hlasfhdu7dp</string>
 			</array>
