@@ -24,4 +24,8 @@ internal class UserDbClientImpl(
     override suspend fun setUser(user: User) {
         usersDb.value.document(user.id).set(user)
     }
+
+    override suspend fun updateUserFields(user: User, vararg fields: String) {
+        usersDb.value.document(user.id).set(user, *fields)
+    }
 }

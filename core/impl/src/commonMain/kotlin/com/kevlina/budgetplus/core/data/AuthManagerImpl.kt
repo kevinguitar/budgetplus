@@ -93,7 +93,10 @@ internal class AuthManagerImpl(
         }
 
         try {
-            userDbClient.setUser(premiumUser)
+            // Only write premium. The local user may still be the placeholder that updateUser
+            // stores before the remote user is fetched, and a full write would overwrite the
+            // remote createdOn and name with it.
+            userDbClient.updateUserFields(premiumUser, "premium")
         } catch (e: Exception) {
             snackbarSender.sendError(e)
         }
@@ -110,7 +113,7 @@ internal class AuthManagerImpl(
         appScope.launch {
             try {
                 val userWithNewToken = updateUserPreference { it?.copy(fcmToken = newToken) } ?: return@launch
-                userDbClient.setUser(userWithNewToken)
+                userDbClient.updateUserFields(userWithNewToken, "fcmToken")
             } catch (e: Exception) {
                 Logger.w(e, "Failed to update fcm token")
             }
@@ -156,7 +159,9 @@ internal class AuthManagerImpl(
         // Associate the crash report with Budget+ user
         crashlyticsProvider.setUserId(user.id)
 
-        val userWithExclusiveFields = updateUserPreference { currentUser ->
+        val userWithExclusiveFields = updateUserPreference { storedUser ->
+            // Don't carry the fields of another account over, e.g. after switching accounts.
+            val currentUser = storedUser?.takeIf { it.id == user.id }
             user.copy(
                 premium = currentUser?.premium,
                 createdOn = currentUser?.createdOn ?: Clock.System.now().toEpochMilliseconds(),
@@ -176,7 +181,8 @@ internal class AuthManagerImpl(
             // Get the latest remote user from the server
             val remoteUser = userDbClient.getUser(user.id)
             if (remoteUser != null) {
-                val mergedUser = updateUserPreference { currentUser ->
+                val mergedUser = updateUserPreference { storedUser ->
+                    val currentUser = storedUser?.takeIf { it.id == user.id }
                     userWithExclusiveFields.copy(
                         name = newName ?: remoteUser.name ?: getString(Res.string.anonymous_user),
                         // In case that premium state get overridden by the stale server state.
