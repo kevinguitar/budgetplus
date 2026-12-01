@@ -93,9 +93,6 @@ internal class AuthManagerImpl(
         }
 
         try {
-            // Only write premium. The local user may still be the placeholder that updateUser
-            // stores before the remote user is fetched, and a full write would overwrite the
-            // remote createdOn and name with it.
             userDbClient.updateUserFields(premiumUser, "premium")
         } catch (e: Exception) {
             snackbarSender.sendError(e)
