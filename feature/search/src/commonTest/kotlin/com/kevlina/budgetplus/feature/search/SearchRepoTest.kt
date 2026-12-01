@@ -13,7 +13,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class SearchRepoTest : BaseTest(observeComposeSnapshots = true) {
+class SearchRepoTest : BaseTest(
+    useUnconfinedDispatcher = true,
+    observeComposeSnapshots = true,
+) {
 
     @Test
     fun `do not execute DB query on repo init`() = runTest {
@@ -76,10 +79,15 @@ class SearchRepoTest : BaseTest(observeComposeSnapshots = true) {
 
     private val searchQueryClient = FakeSearchQueryClient()
 
-    private val repo = SearchRepo(
-        searchQueryClient = searchQueryClient,
-        bookRepo = FakeBookRepo(currentBookId = "book_id"),
-        snackbarSender = FakeSnackbarSender(),
-        tracker = FakeTracker()
-    )
+    // Lazy, so the viewModelScope is created after setUp() sets the test Main dispatcher.
+    // Otherwise it falls back to Dispatchers.Default, and the DB query runs on a real thread
+    // that can miss Turbine's wall clock timeout on a busy CI runner.
+    private val repo by lazy {
+        SearchRepo(
+            searchQueryClient = searchQueryClient,
+            bookRepo = FakeBookRepo(currentBookId = "book_id"),
+            snackbarSender = FakeSnackbarSender(),
+            tracker = FakeTracker()
+        )
+    }
 }
