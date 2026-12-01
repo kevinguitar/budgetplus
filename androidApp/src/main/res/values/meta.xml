@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Meta app, shared by all the build types. Debug and UI test builds never send events, see
+        MetaAppEventsImpl. Both values are in the Meta App Dashboard:
+        App settings > Basic for the app ID, App settings > Advanced > Security for the client token.
+    -->
+    <string name="facebook_app_id" translatable="false">1549206848815980</string>
+    <string name="facebook_client_token" translatable="false">bd84b82c9519471eeef74ef515bcb2df</string>
+</resources>

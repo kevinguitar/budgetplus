@@ -13,7 +13,8 @@ interface AdmobInitializer {
     /**
      * Gathers the user's consent for ads (the GDPR consent, plus the App Tracking Transparency
      * permission on iOS), then starts the Mobile Ads SDK if ads can be requested.
-     * Should be called when the ads are about to be shown.
+     * Should be called when the ads are about to be shown. On iOS, it's also called at the app
+     * start when ATT isn't answered yet, outside of the GDPR regions.
      */
     fun requestConsent()
 }

@@ -3,6 +3,7 @@ package com.kevlina.budgetplus.feature.auth
 import androidx.lifecycle.ViewModel
 import budgetplus.core.common.generated.resources.Res
 import budgetplus.core.common.generated.resources.auth_success
+import com.kevlina.budgetplus.core.common.MetaAppEvents
 import com.kevlina.budgetplus.core.common.SnackbarSender
 import com.kevlina.budgetplus.core.common.Tracker
 import dev.gitlive.firebase.Firebase
@@ -31,6 +32,7 @@ expect class AuthViewModel : ViewModel {
 class CommonAuthViewModel(
     private val snackbarSender: SnackbarSender,
     private val tracker: Tracker,
+    private val metaAppEvents: MetaAppEvents,
     private val authSuccessNavigation: AuthSuccessNavigation,
 ) {
     val isLoading: StateFlow<Boolean>
@@ -44,7 +46,7 @@ class CommonAuthViewModel(
         val credential = GoogleAuthProvider.credential(idToken, accessToken)
         try {
             val result = auth.signInWithCredential(credential)
-            onLoginCompleted(result)
+            onLoginCompleted(result, method = "google")
         } catch (e: Exception) {
             snackbarSender.sendError(e)
         }
@@ -53,7 +55,7 @@ class CommonAuthViewModel(
     suspend fun signInAnonymouslyForUiTest() {
         isLoading.value = true
         try {
-            onLoginCompleted(auth.signInAnonymously())
+            onLoginCompleted(auth.signInAnonymously(), method = "anonymous")
         } catch (e: Exception) {
             snackbarSender.sendError(e)
         } finally {
@@ -72,7 +74,7 @@ class CommonAuthViewModel(
         try {
             isLoading.value = true
             val result = auth.signInWithCredential(credential)
-            onLoginCompleted(result)
+            onLoginCompleted(result, method = "apple")
         } catch (e: Exception) {
             snackbarSender.sendError(e)
         } finally {
@@ -80,9 +82,12 @@ class CommonAuthViewModel(
         }
     }
 
-    private suspend fun onLoginCompleted(result: AuthResult) {
+    private suspend fun onLoginCompleted(result: AuthResult, method: String) {
         val isNewUser = result.additionalUserInfo?.isNewUser == true
         tracker.logEvent(if (isNewUser) "sign_up" else "login")
+        if (isNewUser) {
+            metaAppEvents.logCompleteRegistration(method)
+        }
         redirectUser(result.user?.displayName.orEmpty())
     }
 

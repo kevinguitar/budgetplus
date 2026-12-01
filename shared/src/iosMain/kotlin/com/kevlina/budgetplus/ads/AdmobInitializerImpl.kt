@@ -13,6 +13,7 @@ import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -21,6 +22,13 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.AppTrackingTransparency.ATTrackingManager
 import platform.AppTrackingTransparency.ATTrackingManagerAuthorizationStatusAuthorized
 import platform.AppTrackingTransparency.ATTrackingManagerAuthorizationStatusNotDetermined
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSUserDefaults
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationState
+import platform.darwin.NSObjectProtocol
 import swiftPMImport.budgetplus.core.core.ads.GADAdapterStatus
 import swiftPMImport.budgetplus.core.core.ads.GADMobileAds
 import kotlin.coroutines.resume
@@ -85,11 +93,38 @@ internal class AdmobInitializerImpl(
         // Refresh the consent info on every app launch, without showing the form.
         appScope.launch {
             adsConsentManager.updateConsentInfo()
+            requestTrackingOnAppStartIfNeeded()
         }
     }
 
+    /**
+     * Asks for ATT, with the IDFA explainer before it, right at the app start instead of waiting
+     * for the first banner, so the users who leave before reaching the book are still attributed
+     * to the ad campaigns, see MetaAppEventsImpl. The explainer is a UMP form, so UMP doesn't let
+     * the ads be requested until it's shown.
+     *
+     * The users in the GDPR regions keep getting the consent form and ATT once they reach the
+     * book, Meta isn't used for them anyway.
+     */
+    private suspend fun requestTrackingOnAppStartIfNeeded() {
+        if (isTrackingDetermined) return
+        // UMP writes it with the consent info update, before any form is shown.
+        val isGdprApplicable = NSUserDefaults.standardUserDefaults.integerForKey("IABTCF_gdprApplies") == 1L
+        if (isGdprApplicable) return
+
+        // The ATT prompt is only shown while the app is active. It isn't when the app is still
+        // launching, or while the notification permission prompt is shown.
+        awaitAppActive()
+        requestConsent()
+    }
+
+    // Only accessed on the main thread through appScope.
+    private var requestConsentJob: Job? = null
+
     override fun requestConsent() {
-        appScope.launch {
+        // Requested at the app start and by the banner, the ATT prompt must only be requested once.
+        if (requestConsentJob?.isActive == true) return
+        requestConsentJob = appScope.launch {
             val wasTrackingDetermined = isTrackingDetermined
 
             // Gather the GDPR consent first. When an IDFA explainer message is configured in
@@ -119,6 +154,26 @@ internal class AdmobInitializerImpl(
     private suspend fun requestTrackingAuthorization() = suspendCancellableCoroutine { cont ->
         ATTrackingManager.requestTrackingAuthorizationWithCompletionHandler {
             cont.resume(Unit)
+        }
+    }
+
+    private suspend fun awaitAppActive() {
+        if (UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive) return
+
+        val notificationCenter = NSNotificationCenter.defaultCenter
+        var observer: NSObjectProtocol? = null
+        try {
+            suspendCancellableCoroutine { cont ->
+                observer = notificationCenter.addObserverForName(
+                    name = UIApplicationDidBecomeActiveNotification,
+                    `object` = null,
+                    queue = NSOperationQueue.mainQueue,
+                ) { _ ->
+                    if (cont.isActive) cont.resume(Unit)
+                }
+            }
+        } finally {
+            observer?.let(notificationCenter::removeObserver)
         }
     }
 }

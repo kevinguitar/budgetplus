@@ -11,6 +11,7 @@
 			     from the active GoogleService-Info.plist, so both prod and stage can coexist here. -->
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>com.googleusercontent.apps.919948371655-i8noojqeh3i6mi5h37dlmgggf5ktegob</string>
 				<string>com.googleusercontent.apps.919948371655-p843lc956elmq7ohi5ji6rlrukua2fmt</string>
 				<string>com.googleusercontent.apps.234799301831-llffmr6mfnglcm5b9oj40hlasfhdu7dp</string>
 			</array>
@@ -24,6 +25,20 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Meta SDK, for the ad campaign attribution. Everything starts disabled,
+	     MetaAppEventsImpl turns the SDK on once the user can be tracked, and logs every event
+	     itself. Both IDs are in the Meta App Dashboard: App settings > Basic for the app ID,
+	     App settings > Advanced > Security for the client token. -->
+	<key>FacebookAppID</key>
+	<string>1549206848815980</string>
+	<key>FacebookClientToken</key>
+	<string>bd84b82c9519471eeef74ef515bcb2df</string>
+	<key>FacebookDisplayName</key>
+	<string>Budget+</string>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<false/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<false/>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>

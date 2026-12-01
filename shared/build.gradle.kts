@@ -112,6 +112,8 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.google.ads)
             runtimeOnly(libs.google.ads.mediation.meta)
+            implementation(libs.facebook.core)
+            implementation(libs.android.lifecycle.process)
         }
     }
 }

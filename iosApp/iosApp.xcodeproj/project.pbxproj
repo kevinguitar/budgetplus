@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0AFB00032FC1A00000B0C0DE /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0AFB00022FC1A00000B0C0DE /* FacebookCore */; };
 		0A237D432F5BFD8A00706C1C /* MetaAdapterTarget in Frameworks */ = {isa = PBXBuildFile; productRef = 0A237D422F5BFD8A00706C1C /* MetaAdapterTarget */; };
 		0A350AF22F545D7E0030B642 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0A350AF12F545D7E0030B642 /* InfoPlist.xcstrings */; };
 		0A350AF32F545D7E0030B642 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0A350AF12F545D7E0030B642 /* InfoPlist.xcstrings */; };
@@ -173,6 +174,7 @@
 				0A69C82C2F36F8EC0058D721 /* FirebaseAnalytics in Frameworks */,
 				0A69C8322F36F8EC0058D721 /* FirebaseCrashlytics in Frameworks */,
 				0A237D432F5BFD8A00706C1C /* MetaAdapterTarget in Frameworks */,
+				0AFB00032FC1A00000B0C0DE /* FacebookCore in Frameworks */,
 				0A69C8382F36F8EC0058D721 /* FirebaseRemoteConfig in Frameworks */,
 				0A69C8302F36F8EC0058D721 /* FirebaseCore in Frameworks */,
 				0A69C8342F36F8EC0058D721 /* FirebaseFirestore in Frameworks */,
@@ -297,6 +299,7 @@
 				0AE619432F37503900F3C461 /* GoogleSignInSwift */,
 				0A3F61762F3DDC18008A7161 /* GoogleMobileAds */,
 				0A237D422F5BFD8A00706C1C /* MetaAdapterTarget */,
+				0AFB00022FC1A00000B0C0DE /* FacebookCore */,
 				30CDFBD334CCAFE76F5FC52D /* KotlinMultiplatformLinkedPackage */,
 			);
 			productName = iosApp;
@@ -341,6 +344,7 @@
 				0AE619402F37503900F3C461 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				0A3F61752F3DDC18008A7161 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				0A237D412F5BFD8A00706C1C /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-meta" */,
+				0AFB00012FC1A00000B0C0DE /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
 				17E24980734EADB0BCD1FA17 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -938,6 +942,14 @@
 				minimumVersion = 10.1.0;
 			};
 		};
+		0AFB00012FC1A00000B0C0DE /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/facebook/facebook-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 18.0.3;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -999,6 +1011,11 @@
 		30CDFBD334CCAFE76F5FC52D /* KotlinMultiplatformLinkedPackage */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KotlinMultiplatformLinkedPackage;
+		};
+		0AFB00022FC1A00000B0C0DE /* FacebookCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0AFB00012FC1A00000B0C0DE /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */;
+			productName = FacebookCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
