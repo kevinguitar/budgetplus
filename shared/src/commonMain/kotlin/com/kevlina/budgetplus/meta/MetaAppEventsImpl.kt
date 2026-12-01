@@ -28,8 +28,9 @@ import kotlinx.coroutines.launch
  * AndroidManifest.xml and Info.plist. Every event, including the app launches used for the
  * install attribution, is logged from here.
  *
- * The consent is usually gathered after the user signs in, so the events logged before that are
- * held in memory, then sent or dropped once the consent is resolved.
+ * Outside of the GDPR regions, the consent is resolved at the app start, along with the ATT
+ * prompt on iOS. The events logged before that are held in memory, then sent or dropped once the
+ * consent is resolved.
  */
 @SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class, binding = binding<AppStartAction>())
