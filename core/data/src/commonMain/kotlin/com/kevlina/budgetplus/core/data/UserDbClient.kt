@@ -10,5 +10,15 @@ interface UserDbClient {
      */
     suspend fun getUser(userId: String): User?
 
+    /**
+     *  Replaces the whole user document. Only call it with a user merged with the remote one,
+     *  or it overwrites the fields it doesn't know about, like createdOn.
+     */
     suspend fun setUser(user: User)
+
+    /**
+     *  Writes only the given fields of [user], and creates the document if it doesn't exist.
+     *  [fields] are the [User] property names, e.g. "premium".
+     */
+    suspend fun updateUserFields(user: User, vararg fields: String)
 }

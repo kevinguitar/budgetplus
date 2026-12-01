@@ -33,4 +33,16 @@ class FakeUserDbClient : UserDbClient {
         setUserError?.let { throw it }
         users[user.id] = user
     }
+
+    override suspend fun updateUserFields(user: User, vararg fields: String) {
+        setUserError?.let { throw it }
+        val existing = users[user.id] ?: User(id = user.id)
+        users[user.id] = fields.fold(existing) { merged, field ->
+            when (field) {
+                "premium" -> merged.copy(premium = user.premium)
+                "fcmToken" -> merged.copy(fcmToken = user.fcmToken)
+                else -> error("Unsupported field in the fake: $field")
+            }
+        }
+    }
 }

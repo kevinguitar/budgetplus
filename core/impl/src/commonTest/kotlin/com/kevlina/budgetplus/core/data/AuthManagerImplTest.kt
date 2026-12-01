@@ -587,6 +587,83 @@ class AuthManagerImplTest {
         assertEquals("user1", manager.userState.value?.id)
     }
 
+    // -- account switching tests --
+
+    @Test
+    fun `switching to a new account after logout does not inherit createdOn`() = runTest {
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        userDbClient.users["userA"] = User(id = "userA", name = "Alice", createdOn = 1000L)
+        val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+
+        authState.authStateFlow.emit(User(id = "userA", name = "Alice"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(1000L, manager.userState.value?.createdOn)
+
+        authState.authStateFlow.emit(null)
+        testScheduler.advanceUntilIdle()
+        authState.authStateFlow.emit(User(id = "userB", name = "Bob"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("userB", manager.userState.value?.id)
+        assertTrue(manager.userState.value?.createdOn != 1000L)
+        assertTrue(userDbClient.users["userB"]?.createdOn != 1000L)
+    }
+
+    @Test
+    fun `switching to a new account without a sign out in between does not inherit createdOn`() = runTest {
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        userDbClient.users["userA"] = User(id = "userA", name = "Alice", premium = true, createdOn = 1000L)
+        val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+
+        authState.authStateFlow.emit(User(id = "userA", name = "Alice"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(1000L, manager.userState.value?.createdOn)
+
+        authState.authStateFlow.emit(User(id = "userB", name = "Bob"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("userB", manager.userState.value?.id)
+        assertTrue(manager.userState.value?.createdOn != 1000L)
+        assertTrue(userDbClient.users["userB"]?.createdOn != 1000L)
+        assertTrue(userDbClient.users["userB"]?.premium != true)
+    }
+
+    /**
+     * Regression for createdOn being overridden on account switch: after a logout the stored user
+     * is cleared, so updateUser stores a placeholder with createdOn = now before fetching the
+     * remote user. RevenueCat reacts to the new user id and calls markPremium meanwhile, which
+     * used to write the whole placeholder to the DB and replace the remote createdOn.
+     */
+    @Test
+    fun `markPremium while signing in to an existing account keeps the remote createdOn`() = runTest {
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        userDbClient.users["userB"] = User(id = "userB", name = "Bob", createdOn = 1000L)
+        val gate = CompletableDeferred<Unit>()
+        val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+
+        // Fetching the remote user is slow, so updateUser parks after storing the placeholder.
+        userDbClient.getUserGate = gate
+        authState.authStateFlow.emit(User(id = "userB", name = "Bob"))
+        testScheduler.advanceUntilIdle()
+        assertEquals("userB", manager.userState.value?.id)
+
+        manager.markPremium(isPremium = true)
+        // The remote user gets the premium change only.
+        assertEquals(1000L, userDbClient.users["userB"]?.createdOn)
+        assertEquals("Bob", userDbClient.users["userB"]?.name)
+
+        gate.complete(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1000L, manager.userState.value?.createdOn)
+        assertEquals(true, manager.userState.value?.premium)
+        assertEquals(1000L, userDbClient.users["userB"]?.createdOn)
+        assertEquals(true, userDbClient.users["userB"]?.premium)
+    }
+
     // -- isPremium tests --
 
     @Test
