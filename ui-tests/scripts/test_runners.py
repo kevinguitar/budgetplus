@@ -466,14 +466,15 @@ class AttemptTests(unittest.TestCase):
         killpg.assert_called_once()
         process.wait.assert_called_once_with()
 
-    def attempt(self, code, timeout="5s"):
+    def attempt(self, code, timeout="5s", startup_grace=None):
         temp = tempfile.TemporaryDirectory(prefix="ui-test-attempt-")
         self.addCleanup(temp.cleanup)
         output = Path(temp.name)
         self.attempt_output = output
+        grace = [] if startup_grace is None else ["--startup-grace", startup_grace]
         command = [sys.executable, str(SCRIPTS / "run_maestro.py"),
                    "--output-dir", temp.name, "--suite", "suite/flow", "--timeout", timeout,
-                   "--", sys.executable, "-c", code]
+                   *grace, "--", sys.executable, "-c", code]
         result = subprocess.run(command, capture_output=True, text=True, timeout=10)
         report = ET.parse(output / "suite/flow/report.xml").getroot()
         metadata = json.loads((output / "suite/flow/result.json").read_text())
@@ -484,6 +485,37 @@ class AttemptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 124)
         self.assertEqual(report.get("errors"), "1")
         self.assertIn("timeout", metadata["diagnostic"])
+
+    # Simulates slow driver startup, then a flow that writes its log and a passing report.
+    SLOW_STARTUP_FLOW = (
+        "from pathlib import Path; import sys, time; "
+        "arg = lambda k: next(a.split('=', 1)[1] for a in sys.argv if a.startswith(k)); "
+        "time.sleep(1.0); "
+        "log = Path(arg('--debug-output=')) / 'run' / 'flow' / 'logs' / 'maestro.log'; "
+        "log.parent.mkdir(parents=True); log.write_text('started'); "
+        "time.sleep(0.3); "
+        "Path(arg('--output=')).write_text('<testsuite tests=\"1\" failures=\"0\"/>')")
+
+    def test_startup_counts_against_timeout_without_grace(self):
+        result, _, metadata = self.attempt(self.SLOW_STARTUP_FLOW, timeout="0.8s")
+        self.assertEqual(result.returncode, 124)
+        self.assertIn("timeout", metadata["diagnostic"])
+
+    def test_startup_grace_starts_timeout_when_flow_starts(self):
+        result, report, metadata = self.attempt(self.SLOW_STARTUP_FLOW, timeout="0.8s",
+                                                startup_grace="3s")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(report.get("failures"), "0")
+        self.assertEqual(metadata["status"], "passed")
+
+    def test_startup_grace_still_bounds_attempt_that_never_starts_a_flow(self):
+        started = time.monotonic()
+        result, report, metadata = self.attempt("import time; time.sleep(30)", timeout="0.2s",
+                                                startup_grace="0.3s")
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(result.returncode, 124)
+        self.assertEqual(report.get("errors"), "1")
+        self.assertIn("startup grace before any flow started", metadata["diagnostic"])
 
     def test_missing_malformed_empty_and_skipped_reports_cannot_pass(self):
         for xml in (None, "<broken", '<testsuite tests="0"/>', '<testsuite tests="1" skipped="1"/>'):

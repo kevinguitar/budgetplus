@@ -16,8 +16,11 @@ appId: com.kevlina.budgetplus
             visible:
               text: "Speed up your typing by sliding your finger across the letters to compose a word."
           commands:
+            # A stale, off-screen consent dialog can leave its own "Continue" in the iOS
+            # a11y tree; anchor to the QuickPath card so the tap can't land on it.
             - tapOn:
                 text: "Continue"
+                below: "Speed up your typing.*"
             - extendedWaitUntil:
                 notVisible:
                   text: "Speed up your typing by sliding your finger across the letters to compose a word."

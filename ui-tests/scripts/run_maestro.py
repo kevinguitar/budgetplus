@@ -51,6 +51,42 @@ def duration(value):
     return seconds
 
 
+def non_negative_duration(value):
+    if re.fullmatch(r"0+(?:\.0+)?[smh]?", value):
+        return 0.0
+    return duration(value)
+
+
+def flow_started(attempt_dir):
+    # Maestro creates <debug-output>/<run>/<flow>/logs/maestro.log when the flow's first
+    # command runs, i.e. only after the device driver is up.
+    return any(attempt_dir.glob("*/*/logs/maestro.log"))
+
+
+def wait_for_attempt(process, timeout, startup_grace, is_flow_started, poll=0.5):
+    """Wait for the CLI. The timeout starts when the flow starts, or after startup_grace.
+
+    Slow iOS XCTest driver startup (observed at ~4 minutes on CI) otherwise consumes most
+    of the attempt budget before the flow runs. Without a grace this is a plain wait.
+    """
+    started = time.monotonic()
+    deadline = started + startup_grace + timeout
+    waiting_for_flow = startup_grace > 0
+    while True:
+        now = time.monotonic()
+        if waiting_for_flow and (now - started >= startup_grace or is_flow_started()):
+            deadline = min(deadline, now + timeout)
+            waiting_for_flow = False
+        remaining = deadline - now
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(process.args, timeout)
+        try:
+            return process.wait(timeout=min(remaining, poll) if waiting_for_flow else remaining)
+        except subprocess.TimeoutExpired:
+            if not waiting_for_flow:
+                raise
+
+
 def signal_group(process, sig):
     """Signal the attempt's process group; False once nothing in it is left to signal."""
     try:
@@ -92,6 +128,8 @@ def main():
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--suite", required=True)
     parser.add_argument("--timeout", type=duration, default=480)
+    parser.add_argument("--startup-grace", type=non_negative_duration, default=0,
+                        help="extra time allowed before the flow starts (device driver startup)")
     parser.add_argument("--error", help="record a setup failure without starting Maestro")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -135,14 +173,16 @@ def main():
     if not args.error:
         command += [f"--test-output-dir={attempt_dir}", f"--debug-output={attempt_dir}",
                     "--format=junit", f"--output={raw_report}"]
-        print(f"Running {args.suite} (attempt {attempt}, timeout {args.timeout:g}s)", flush=True)
+        grace = f", startup grace {args.startup_grace:g}s" if args.startup_grace else ""
+        print(f"Running {args.suite} (attempt {attempt}, timeout {args.timeout:g}s{grace})", flush=True)
         try:
             process = subprocess.Popen(command, start_new_session=True, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, text=True, errors="replace")
             console_thread = threading.Thread(target=capture_console,
                                               args=(process, attempt_dir / "console.log"), daemon=True)
             console_thread.start()
-            exit_code = process.wait(timeout=args.timeout)
+            exit_code = wait_for_attempt(process, args.timeout, args.startup_grace,
+                                         lambda: flow_started(attempt_dir))
             if exit_code != 0:
                 # Failed iOS driver startup can exit the CLI while xcodebuild/XCTest
                 # keeps running. Stop those children before retrying on the same device.
@@ -151,6 +191,9 @@ def main():
             terminate(process)
             exit_code = 124
             message = f"Maestro exceeded the {args.timeout:g}s attempt timeout"
+            if args.startup_grace:
+                message += (" after the flow started" if flow_started(attempt_dir)
+                            else f" plus {args.startup_grace:g}s startup grace before any flow started")
         except OSError as error:
             message = f"Could not start Maestro: {error}"
         except KeyboardInterrupt:

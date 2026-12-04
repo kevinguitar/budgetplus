@@ -5,12 +5,13 @@ initialize_maestro_run() {
   UI_TEST_RUN_ID=${UI_TEST_RUN_ID:-$(date -u +%Y%m%dT%H%M%S)-$$}
   MAESTRO_FLOW_ATTEMPTS=${MAESTRO_FLOW_ATTEMPTS:-2}
   MAESTRO_FLOW_TIMEOUT=${MAESTRO_FLOW_TIMEOUT:-8m}
+  MAESTRO_STARTUP_GRACE=${MAESTRO_STARTUP_GRACE:-0}
   if [[ ! "$MAESTRO_FLOW_ATTEMPTS" =~ ^[1-9][0-9]*$ ]]; then
     echo "MAESTRO_FLOW_ATTEMPTS must be a positive integer" >&2
     return 1
   fi
   silence_maestro_unsafe_warnings
-  export UI_TEST_RUN_ID MAESTRO_FLOW_ATTEMPTS MAESTRO_FLOW_TIMEOUT MAESTRO_OUTPUT_DIR
+  export UI_TEST_RUN_ID MAESTRO_FLOW_ATTEMPTS MAESTRO_FLOW_TIMEOUT MAESTRO_STARTUP_GRACE MAESTRO_OUTPUT_DIR
 }
 
 # JDK 24+ prints "WARNING: sun.misc.Unsafe::..." for Maestro's bundled libraries
@@ -29,7 +30,7 @@ run_maestro_attempt() {
   shift
   python3 "$ROOT_DIR/ui-tests/scripts/run_maestro.py" \
     --output-dir "$MAESTRO_OUTPUT_DIR" --suite "$suite_name" \
-    --timeout "$MAESTRO_FLOW_TIMEOUT" -- "$@"
+    --timeout "$MAESTRO_FLOW_TIMEOUT" --startup-grace "${MAESTRO_STARTUP_GRACE:-0}" -- "$@"
 }
 
 # Optional local smoke selection; never changes the default CI inventory.

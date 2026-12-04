@@ -84,14 +84,15 @@ appId: com.kevlina.budgetplus
 - tapOn:
     text: "1"
 # The read-only price field also exposes its value as text, and the iOS a11y tree can
-# still show the pre-tap "0" after a digit tap. Anchor the zero key below the amount
-# display so the tap cannot land on the price field.
+# still show the pre-tap "0" after a digit tap. Anchor the zero key below the "AC" key:
+# Maestro's `below` compares top edges, and the price text sits 4pt inside the
+# `record_amount_*` container, so anchoring on that container still matched the field.
 - tapOn:
     text: "0"
-    below: "record_amount_.*"
+    below: "AC"
 - tapOn:
     text: "0"
-    below: "record_amount_.*"
+    below: "AC"
 - assertVisible:
     text: "record_amount_100(,.*)?"
 - tapOn:
