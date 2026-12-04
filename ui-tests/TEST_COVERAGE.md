@@ -183,6 +183,10 @@ use `maestro check-syntax <flow>` for full syntax validation.
 - `MAESTRO_FLOW_ATTEMPTS`: attempts per flow, default `2`; use `1` to disable retries.
 - `MAESTRO_FLOW_TIMEOUT`: deadline per attempt, default `8m`. Device/setup commands
   have separate bounded deadlines.
+- `MAESTRO_STARTUP_GRACE`: default `0`. When set (iOS CI uses `4m`), the attempt
+  deadline counts from when the flow starts (its `logs/maestro.log` appears), allowing
+  up to this long for device driver startup first. If no flow starts, the attempt
+  still ends at grace + timeout.
 - Retries clear Android app data or uninstall/reset keychain/reinstall on iOS.
   iOS login flows also reset before each flow because auth survives `clearState`.
   iOS reset/install gets one bounded retry if simulator services are not ready.
@@ -230,8 +234,9 @@ Prefer existing setup, navigation, record, picker, and cleanup subflows over cop
   switch inside the state-bearing row.
 - Use `ensure-all-records-mode.yml` before record-list operations and the color-tone
   helpers to reveal/advance the carousel and restore Milk Tea through real saves.
-- Tap the calculator's `0` key with `below: "record_amount_.*"`: the read-only price
-  field also exposes its value as text, and a stale iOS tree can still read `0`.
+- Tap the calculator's `0` key with `below: "AC"`: the read-only price field also
+  exposes its value as text, and a stale iOS tree can still read `0`. Don't anchor on
+  `record_amount_.*`: `below` compares top edges and the price text sits inside it.
 - Guard flaky taps with bounded retries and verify the destination. An enabled child
   icon does not prove its parent is actionable.
 - Prefer positive visibility probes before optional recovery: negative conditions

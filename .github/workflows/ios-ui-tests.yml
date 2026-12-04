@@ -16,10 +16,11 @@ jobs:
         # Free shards are balanced at flow 50; retain the existing budgets until
         # optimized helper timings have been verified on GitHub's macOS runners.
         # Login normally takes 22-27 min, but a slow simulator boot plus a
-        # Firebase emulator cache miss pushed a fully passing run past 30 min.
+        # Firebase emulator cache miss pushed a fully passing run past 30 min,
+        # and ~7 min of setup plus two retried flows pushed one past 40 min.
         include:
           - shard: login
-            timeout: 40
+            timeout: 50
           - shard: free-a
             timeout: 90
           - shard: free-b
@@ -36,6 +37,10 @@ jobs:
       # Cold XCTest bootstrap exceeded the default two minutes. This is still
       # inside the independent eight-minute deadline for the entire attempt.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+      # Start each attempt's MAESTRO_FLOW_TIMEOUT once the flow starts, allowing up to
+      # the driver startup timeout first. A ~4 min XCTest startup otherwise left too
+      # little of the 8 min attempt budget to finish a passing flow.
+      MAESTRO_STARTUP_GRACE: 4m
 
     steps:
       - uses: actions/checkout@v7
