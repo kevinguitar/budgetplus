@@ -68,7 +68,7 @@ fun ColorTonePickerScreen(
     var isExitDialogShown by remember { mutableStateOf(false) }
 
     val pagerState = rememberPagerState(
-        initialPage = colorTones.indexOf(selectedColorTone),
+        initialPage = colorTones.indexOf(selectedColorTone).coerceAtLeast(0),
         pageCount = { colorTones.size }
     )
 

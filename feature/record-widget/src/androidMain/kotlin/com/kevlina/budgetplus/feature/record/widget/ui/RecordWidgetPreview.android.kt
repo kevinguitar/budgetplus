@@ -17,6 +17,7 @@ internal actual fun rememberDynamicWidgetPreviewColors(): WidgetPreviewColors? {
     return if (isSystemInDarkTheme()) dynamicDarkColors() else dynamicLightColors()
 }
 
+// The app's Material You color tone is based on these colors, see `MaterialYouColors.android.kt`.
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 private fun dynamicLightColors() = WidgetPreviewColors(

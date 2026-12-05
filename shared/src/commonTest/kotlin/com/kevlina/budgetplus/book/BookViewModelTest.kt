@@ -23,6 +23,7 @@ import com.kevlina.budgetplus.core.data.fixtures.FakePreference
 import com.kevlina.budgetplus.core.data.remote.Book
 import com.kevlina.budgetplus.core.data.remote.User
 import com.kevlina.budgetplus.core.theme.ThemeManager
+import com.kevlina.budgetplus.core.theme.fixtures.FakeMaterialYouColorsProvider
 import com.kevlina.budgetplus.core.ui.bubble.FakeBubbleRepo
 import com.kevlina.budgetplus.core.unit.test.BaseTest
 import com.kevlina.budgetplus.feature.record.widget.RecordWidgetDeeplink
@@ -546,6 +547,7 @@ class BookViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             preference = FakePreference(),
             authManager = authManager,
             tracker = FakeTracker(),
+            materialYouColorsProvider = FakeMaterialYouColorsProvider(),
         )
         return BookViewModel(
             navController = navController,
