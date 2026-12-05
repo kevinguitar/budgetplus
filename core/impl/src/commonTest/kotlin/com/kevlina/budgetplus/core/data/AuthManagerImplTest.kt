@@ -1,6 +1,7 @@
 package com.kevlina.budgetplus.core.data
 
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.kevlina.budgetplus.core.common.UiTestFlags
 import com.kevlina.budgetplus.core.common.fixtures.FakeSnackbarSender
 import com.kevlina.budgetplus.core.common.fixtures.FakeTracker
 import com.kevlina.budgetplus.core.data.fixtures.FakeAppLanguageProvider
@@ -161,18 +162,19 @@ class AuthManagerImplTest {
     // -- updateFcmToken tests --
 
     @Test
-    fun `updateFcmToken does nothing when allowUpdateFcmToken is false`() = runTest {
+    fun `updateFcmToken does nothing under UI tests`() = runTest {
         val preference = FakePreference()
         val userDbClient = FakeUserDbClient()
         val manager = createAuthManager(
             preference = preference,
             userDbClient = userDbClient,
-            allowUpdateFcmToken = false,
         )
         preference.setUser(User(id = "user1", name = "Alice"))
         manager.userState.first { it != null }
 
-        manager.updateFcmToken("new_token")
+        withUiTestFlags {
+            manager.updateFcmToken("new_token")
+        }
 
         assertTrue(userDbClient.users.isEmpty())
     }
@@ -546,7 +548,7 @@ class AuthManagerImplTest {
     }
 
     @Test
-    fun `auth state change skips fcm token when allowUpdateFcmToken is false`() = runTest {
+    fun `auth state change skips fcm token under UI tests`() = runTest {
         val authState = FakeAuthState()
         val userDbClient = FakeUserDbClient()
         val fcmTokenRequester = FakeFcmTokenRequester(token = "should_not_be_used")
@@ -554,13 +556,14 @@ class AuthManagerImplTest {
             authState = authState,
             userDbClient = userDbClient,
             fcmTokenRequester = fcmTokenRequester,
-            allowUpdateFcmToken = false,
         )
 
-        authState.authStateFlow.emit(
-            User(id = "user1", name = "Alice")
-        )
-        testScheduler.advanceUntilIdle()
+        withUiTestFlags {
+            authState.authStateFlow.emit(
+                User(id = "user1", name = "Alice")
+            )
+            testScheduler.advanceUntilIdle()
+        }
 
         val dbUser = userDbClient.users["user1"]
         assertNotNull(dbUser)
@@ -694,11 +697,9 @@ class AuthManagerImplTest {
         cloudFunctionsCaller: FakeCloudFunctionsCaller = FakeCloudFunctionsCaller(),
         logoutNavigation: FakeLogoutNavigation = FakeLogoutNavigation(),
         snackbarSender: FakeSnackbarSender = FakeSnackbarSender(),
-        allowUpdateFcmToken: Boolean = true,
     ) = AuthManagerImpl(
         preference = preference,
         tracker = lazy { tracker },
-        allowUpdateFcmToken = allowUpdateFcmToken,
         logoutNavigation = logoutNavigation,
         snackbarSender = snackbarSender,
         appScope = backgroundScope + UnconfinedTestDispatcher(testScheduler),
@@ -709,6 +710,15 @@ class AuthManagerImplTest {
         cloudFunctionsCaller = cloudFunctionsCaller,
         appLanguageProvider = FakeAppLanguageProvider(),
     )
+}
+
+private inline fun withUiTestFlags(block: () -> Unit) {
+    UiTestFlags.enabled = true
+    try {
+        block()
+    } finally {
+        UiTestFlags.enabled = false
+    }
 }
 
 private suspend fun FakePreference.setUser(user: User) {

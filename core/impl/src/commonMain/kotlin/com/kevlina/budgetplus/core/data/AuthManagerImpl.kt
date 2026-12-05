@@ -8,12 +8,12 @@ import com.kevlina.budgetplus.core.common.AppCoroutineScope
 import com.kevlina.budgetplus.core.common.Logger
 import com.kevlina.budgetplus.core.common.SnackbarSender
 import com.kevlina.budgetplus.core.common.Tracker
+import com.kevlina.budgetplus.core.common.UiTestFlags
 import com.kevlina.budgetplus.core.common.mapState
 import com.kevlina.budgetplus.core.data.local.Preference
 import com.kevlina.budgetplus.core.data.remote.User
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -35,7 +35,6 @@ import kotlin.time.Clock
 internal class AuthManagerImpl(
     private val preference: Preference,
     private val tracker: Lazy<Tracker>,
-    @Named("allow_update_fcm_token") private val allowUpdateFcmToken: Boolean,
     private val logoutNavigation: LogoutNavigation,
     private val snackbarSender: SnackbarSender,
     @AppCoroutineScope private val appScope: CoroutineScope,
@@ -50,6 +49,9 @@ internal class AuthManagerImpl(
     private val currentUserKey = stringPreferencesKey("currentUser")
     private val currentUserFlow = preference.of(currentUserKey, User.serializer())
     private val updateUserMutex = Mutex()
+
+    // UI tests still write the user (e.g. rename), but never register a push token.
+    private val allowUpdateFcmToken get() = !UiTestFlags.enabled
 
     override val userState: StateFlow<User?> = currentUserFlow.stateIn(
         scope = appScope,

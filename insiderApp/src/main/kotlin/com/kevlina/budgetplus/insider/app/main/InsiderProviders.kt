@@ -22,11 +22,11 @@ object InsiderProviders {
         return NavController(startRoot = InsiderDest.Insider)
     }
 
-    // Do not override FCM token from insider app, to make sure regular users
-    // can still receive push notifications from the androidMain B+ app.
+    // The insider app only reads data, it must not write the signed-in user, e.g. bump
+    // lastActiveOn on every app open, or override the FCM token of the regular B+ app.
     @Provides
-    @Named("allow_update_fcm_token")
-    fun provideAllowUpdateFcmToken(): Boolean = false
+    @Named("allow_update_user")
+    fun provideAllowUpdateUser(): Boolean = false
 
     @Provides
     @Named("google_api_key")

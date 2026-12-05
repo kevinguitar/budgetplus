@@ -2,7 +2,6 @@ package com.kevlina.budgetplus.book.di
 
 import com.kevlina.budgetplus.core.ads.AdUnitId
 import com.kevlina.budgetplus.core.common.MutableEventFlow
-import com.kevlina.budgetplus.core.common.UiTestFlags
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -27,8 +26,8 @@ object BudgetPlusIosAppProviders {
     fun provideIsDebug(): Boolean = Platform.isDebugBinary
 
     @Provides
-    @Named("allow_update_fcm_token")
-    fun provideAllowUpdateFcmToken(): Boolean = !UiTestFlags.enabled
+    @Named("allow_update_user")
+    fun provideAllowUpdateUser(): Boolean = true
 
     @Provides
     @SingleIn(AppScope::class)

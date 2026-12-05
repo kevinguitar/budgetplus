@@ -2,6 +2,9 @@ package com.kevlina.budgetplus.core.data
 
 import com.kevlina.budgetplus.core.data.remote.User
 
+/**
+ *  Writes are no-ops when `allow_update_user` is false, e.g. in the insider app.
+ */
 interface UserDbClient {
 
     /**
