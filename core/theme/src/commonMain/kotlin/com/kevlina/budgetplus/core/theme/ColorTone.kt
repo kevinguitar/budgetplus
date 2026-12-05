@@ -9,13 +9,14 @@ import budgetplus.core.common.generated.resources.color_tone_barbie
 import budgetplus.core.common.generated.resources.color_tone_countryside
 import budgetplus.core.common.generated.resources.color_tone_customized
 import budgetplus.core.common.generated.resources.color_tone_dusk
+import budgetplus.core.common.generated.resources.color_tone_material_you
 import budgetplus.core.common.generated.resources.color_tone_milk_tea
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 
 @Serializable
 enum class ColorTone {
-    MilkTea, Dusk, Countryside, Barbie, AzureCoast, Customized;
+    MilkTea, Dusk, Countryside, Barbie, AzureCoast, MaterialYou, Customized;
 
     val nameRes: StringResource
         get() = when (this) {
@@ -24,14 +25,21 @@ enum class ColorTone {
             Countryside -> Res.string.color_tone_countryside
             Barbie -> Res.string.color_tone_barbie
             AzureCoast -> Res.string.color_tone_azure_coast
+            MaterialYou -> Res.string.color_tone_material_you
             Customized -> Res.string.color_tone_customized
         }
 
     val requiresPremium: Boolean
         get() = when (this) {
             MilkTea, Dusk, Countryside -> false
-            Barbie, AzureCoast, Customized -> true
+            Barbie, AzureCoast, MaterialYou, Customized -> true
         }
+
+    /**
+     * Whether the tone can be picked on this device. Material You is only on Android 12+.
+     */
+    val isAvailable: Boolean
+        get() = this != MaterialYou || isMaterialYouSupported
 }
 
 enum class ThemeColorSemantic {

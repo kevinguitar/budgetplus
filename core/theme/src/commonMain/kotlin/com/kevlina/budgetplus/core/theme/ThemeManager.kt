@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -30,6 +31,7 @@ class ThemeManager(
     private val preference: Preference,
     private val authManager: AuthManager,
     private val tracker: Tracker,
+    private val materialYouColorsProvider: MaterialYouColorsProvider,
 ) {
     private val colorToneKey = stringPreferencesKey("colorToneCache")
     private val colorToneFlow = preference.of(colorToneKey, ColorTone.serializer())
@@ -60,8 +62,9 @@ class ThemeManager(
 
     val themeColors: StateFlow<ThemeColors> = combine(
         colorTone,
-        customizedColorsFlow
-    ) { tone, _ ->
+        customizedColorsFlow,
+        materialYouColorsProvider.updates.onStart { emit(Unit) },
+    ) { tone, _, _ ->
         getThemeColors(tone)
     }
         .distinctUntilChanged()
@@ -89,12 +92,19 @@ class ThemeManager(
         ColorTone.Countryside -> ThemeColors.Countryside
         ColorTone.Barbie -> ThemeColors.Barbie
         ColorTone.AzureCoast -> ThemeColors.AzureCoast
+        // Fall back to the default tone if Material You isn't supported on the device.
+        ColorTone.MaterialYou -> materialYouColorsProvider.resolve() ?: ThemeColors.MilkTea
         ColorTone.Customized -> editedCustomColors
     }
 
     suspend fun setColorTone(newColorTone: ColorTone) {
         if (!authManager.isPremium.value && newColorTone.requiresPremium) {
             Logger.e("ThemeManager: Attempting to apply a premium theme for a free user. $colorTone")
+            return
+        }
+
+        if (!newColorTone.isAvailable) {
+            Logger.e("ThemeManager: Attempting to apply an unavailable theme. $newColorTone")
             return
         }
 

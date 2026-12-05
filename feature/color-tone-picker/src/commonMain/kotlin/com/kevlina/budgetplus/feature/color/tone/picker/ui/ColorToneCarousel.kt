@@ -38,7 +38,7 @@ import com.kevlina.budgetplus.core.ui.lerp
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
-val colorTones = ColorTone.entries.toList()
+val colorTones = ColorTone.entries.filter { it.isAvailable }
 
 // Stable accessibility id for the tone carousel so UI tests can swipe it reliably.
 const val COLOR_TONE_PAGER_DESC = "color_tone_pager"

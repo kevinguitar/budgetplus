@@ -10,8 +10,9 @@ appId: com.kevlina.budgetplus
         text: "color_tone_page_0(,.*)?"
     commands:
       - evalScript: ${output.colorToneResetNeeded = false}
+# Up to 6 pages back from the last tone (Customized), Material You adds a page on Android.
 - repeat:
-    times: 5
+    times: 6
     while:
       notVisible:
         text: "color_tone_page_0(,.*)?"
