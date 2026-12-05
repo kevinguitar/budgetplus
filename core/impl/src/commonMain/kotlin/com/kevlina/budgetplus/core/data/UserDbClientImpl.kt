@@ -6,10 +6,12 @@ import dev.gitlive.firebase.firestore.CollectionReference
 import dev.gitlive.firebase.firestore.Source
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Named
 
 @ContributesBinding(AppScope::class)
 internal class UserDbClientImpl(
     @UsersDb private val usersDb: Lazy<CollectionReference>,
+    @Named("allow_update_user") private val allowUpdateUser: Boolean,
 ) : UserDbClient {
 
     override suspend fun getUser(userId: String): User? {
@@ -22,10 +24,12 @@ internal class UserDbClientImpl(
     }
 
     override suspend fun setUser(user: User) {
+        if (!allowUpdateUser) return
         usersDb.value.document(user.id).set(user)
     }
 
     override suspend fun updateUserFields(user: User, vararg fields: String) {
+        if (!allowUpdateUser) return
         usersDb.value.document(user.id).set(user, *fields)
     }
 }
