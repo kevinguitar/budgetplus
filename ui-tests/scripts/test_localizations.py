@@ -23,6 +23,12 @@ LOCALES = (
     ("values-ja", "values-ja", "ja"),
     ("values-ko", "values-ko", "ko"),
 )
+# Hong Kong and Macau have their own Traditional Chinese copy. On Android they fall back to the
+# Taiwan app name, and on iOS they fall back to zh-Hant except where the widget catalog has zh-HK.
+REGIONAL_LOCALES = (
+    ("values-zh-rHK", "zh-HK"),
+    ("values-zh-rMO", None),
+)
 PLACEHOLDERS = re.compile(r"%(?:\d+\$)?[@a-zA-Z]")
 
 
@@ -69,10 +75,20 @@ class LocalizationTests(unittest.TestCase):
                                 self.assertEqual(placeholders(source.text or ""),
                                                  placeholders(translation.text or ""), name)
 
-    def test_shared_traditional_chinese_regional_copies_match(self):
-        reference = (COMMON / "values-zh-rTW/strings.xml").read_bytes()
-        for region in ("HK", "MO"):
-            self.assertEqual(reference, (COMMON / f"values-zh-r{region}/strings.xml").read_bytes())
+    def test_regional_traditional_chinese_is_localized_separately(self):
+        reference = self.resources(COMMON / "values-zh-rTW/strings.xml")
+        for directory, _ in REGIONAL_LOCALES:
+            with self.subTest(locale=directory):
+                resources = self.resources(COMMON / directory / "strings.xml")
+                # The backend only knows zh-tw for user profiles and push notification topics.
+                self.assertEqual(reference["app_language"].text, resources["app_language"].text)
+                self.assertEqual(reference["app_name"].text, resources["app_name"].text)
+                changed = [name for name, element in resources.items()
+                           if ET.tostring(element) != ET.tostring(reference[name])]
+                self.assertTrue(changed, f"{directory} is an unlocalized copy of values-zh-rTW")
+        for directory in (COMMON, WIDGET):
+            for region, _ in REGIONAL_LOCALES:
+                self.assertTrue((directory / region / "strings.xml").is_file())
 
     def test_batch_units_have_correct_english_forms_for_zero_one_two(self):
         resources = self.resources(COMMON / "values/strings.xml")
@@ -137,9 +153,10 @@ class LocalizationTests(unittest.TestCase):
                 with self.subTest(path=path, key=key):
                     translations = entry["localizations"]
                     # The source language can be represented by the key itself in xcstrings.
-                    self.assertEqual(languages, set(translations) | {catalog["sourceLanguage"]})
+                    regional = {language for _, language in REGIONAL_LOCALES if language}
+                    self.assertEqual(languages, (set(translations) - regional) | {catalog["sourceLanguage"]})
                     source = translations["zh-Hant"]["stringUnit"]["value"]
-                    for language in languages:
+                    for language in languages | (regional & set(translations)):
                         unit = translations.get(language, {}).get("stringUnit")
                         value = unit["value"] if unit else key
                         self.assertTrue(value.strip())
@@ -175,17 +192,40 @@ class LocalizationTests(unittest.TestCase):
                     entry = catalog[key].get("localizations", {}).get(language)
                     value = entry["stringUnit"]["value"] if entry else key
                     self.assertEqual(value, widget[resource].text)
+        for directory, language in REGIONAL_LOCALES:
+            with self.subTest(locale=directory):
+                shared = self.resources(COMMON / directory / "strings.xml")
+                widget = self.resources(WIDGET / directory / "strings.xml")
+                self.assertEqual(shared["record_widget_title"].text, widget["record_widget_label"].text)
+                self.assertEqual(shared["record_widget_setup"].text, widget["record_widget_setup"].text)
+                self.assertEqual(shared["record_income"].text, widget["record_widget_income"].text)
+                if language:
+                    for key, resource in (("Record Widget", "record_widget_label"),
+                                          ("Income", "record_widget_income"),
+                                          (description, "record_widget_description")):
+                        value = catalog[key]["localizations"][language]["stringUnit"]["value"]
+                        self.assertEqual(value, widget[resource].text)
         # The sample widget in the widget gallery shows the same items on both platforms.
         english = self.resources(WIDGET / "values/strings.xml")
         samples = [name for name in english if name.startswith("record_widget_sample_")]
         self.assertTrue(samples)
-        for directory, _, language in LOCALES:
+        for directory, _, language in LOCALES + tuple((d, d, l) for d, l in REGIONAL_LOCALES if l):
             widget = self.resources(WIDGET / directory / "strings.xml")
             for name in samples:
                 with self.subTest(locale=language, sample=name):
                     entry = catalog[english[name].text].get("localizations", {}).get(language)
                     value = entry["stringUnit"]["value"] if entry else english[name].text
                     self.assertEqual(widget[name].text, value)
+        # Sample categories in the widget gallery are default categories of that locale.
+        for directory in [locale[0] for locale in LOCALES] + [locale[0] for locale in REGIONAL_LOCALES]:
+            with self.subTest(locale=directory, check="sample categories"):
+                shared = self.resources(COMMON / directory / "strings.xml")
+                widget = self.resources(WIDGET / directory / "strings.xml")
+                categories = {item.text for item in shared["default_expense_categories"]}
+                categories |= {item.text for item in shared["default_income_categories"]}
+                for name in widget:
+                    if name.startswith("record_widget_sample_category_"):
+                        self.assertIn(widget[name].text, categories, name)
         for filename in ("RecordWidget.swift", "RecordWidgetIntent.swift"):
             self.assertIn(f'"{description}"', (ROOT / "iosApp/RecordWidgetExtension" / filename).read_text())
 

@@ -334,6 +334,7 @@
 				en,
 				"zh-Hans",
 				"zh-Hant",
+				"zh-HK",
 				ja,
 				ko,
 			);
