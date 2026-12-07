@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_widget_label">記帳小工具</string>
+    <string name="record_widget_description">輕按一下就能記下常用的帳目</string>
+    <string name="record_widget_setup">輕按以設定</string>
+    <string name="record_widget_income">收入</string>
+
+    <!-- The sample widget in the widget picker, categories match the default categories. -->
+    <string name="record_widget_sample_book">我的帳本</string>
+    <string name="record_widget_sample_coffee">早晨咖啡</string>
+    <string name="record_widget_sample_lunch">午餐</string>
+    <string name="record_widget_sample_commute">通勤</string>
+    <string name="record_widget_sample_groceries">買餸</string>
+    <string name="record_widget_sample_salary">薪金</string>
+    <string name="record_widget_sample_category_food">飲食</string>
+    <string name="record_widget_sample_category_transport">交通</string>
+    <string name="record_widget_sample_category_daily">日常</string>
+    <string name="record_widget_sample_category_salary">薪金</string>
+</resources>

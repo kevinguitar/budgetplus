@@ -17,6 +17,12 @@
             "value" : "출퇴근"
           }
         },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通勤"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +49,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "일상"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日常"
           }
         },
         "zh-Hans" : {
@@ -73,6 +85,12 @@
             "value" : "식비"
           }
         },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲食"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -99,6 +117,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "장보기"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買餸"
           }
         },
         "zh-Hans" : {
@@ -129,6 +153,12 @@
             "value" : "수입"
           }
         },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -155,6 +185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "점심"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "午餐"
           }
         },
         "zh-Hans" : {
@@ -185,6 +221,12 @@
             "value" : "모닝 커피"
           }
         },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早晨咖啡"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -211,6 +253,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "내 가계부"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的帳本"
           }
         },
         "zh-Hans" : {
@@ -241,6 +289,12 @@
             "value" : "프리셋"
           }
         },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定組"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -267,6 +321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "기록 위젯"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記帳小工具"
           }
         },
         "zh-Hans" : {
@@ -297,6 +357,12 @@
             "value" : "자주 쓰는 항목을 탭 한 번으로 기록"
           }
         },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕按一下就能記下常用的帳目"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -323,6 +389,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "급여"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薪金"
           }
         },
         "zh-Hans" : {
@@ -353,6 +425,12 @@
             "value" : "%@에서 설정"
           }
         },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在%@中設定"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -379,6 +457,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "교통"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交通"
           }
         },
         "zh-Hans" : {

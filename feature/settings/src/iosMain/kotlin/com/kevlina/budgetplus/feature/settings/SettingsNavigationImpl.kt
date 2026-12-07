@@ -7,6 +7,7 @@ import budgetplus.core.common.generated.resources.settings_no_email_app_found
 import com.kevlina.budgetplus.core.common.AppCoroutineScope
 import com.kevlina.budgetplus.core.common.Constants.APP_LANGUAGE_INITIALIZED_KEY
 import com.kevlina.budgetplus.core.common.SnackbarSender
+import com.kevlina.budgetplus.core.common.codeForRegion
 import com.kevlina.budgetplus.core.common.supportedAppLanguages
 import com.kevlina.budgetplus.core.data.AuthManager
 import dev.zacsweers.metro.AppScope
@@ -16,10 +17,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import platform.Foundation.NSCharacterSet
+import platform.Foundation.NSLocale
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.URLQueryAllowedCharacterSet
+import platform.Foundation.countryCode
+import platform.Foundation.currentLocale
 import platform.Foundation.stringByAddingPercentEncodingWithAllowedCharacters
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleCancel
@@ -51,11 +55,14 @@ internal class SettingsNavigationImpl(
                     title = language.displayName,
                     style = UIAlertActionStyleDefault,
                     handler = {
+                        // The device region isn't overridden by the per-app language, so it
+                        // picks the Hong Kong or Macau variant of Traditional Chinese.
+                        val code = language.codeForRegion(NSLocale.currentLocale.countryCode)
                         val userDefaults = NSUserDefaults.standardUserDefaults
-                        userDefaults.setObject(listOf(language.code), "AppleLanguages")
+                        userDefaults.setObject(listOf(code), "AppleLanguages")
                         userDefaults.setBool(true, APP_LANGUAGE_INITIALIZED_KEY)
                         userDefaults.synchronize()
-                        onLanguageChanged(language.code)
+                        onLanguageChanged(code)
                     }
                 )
             )
