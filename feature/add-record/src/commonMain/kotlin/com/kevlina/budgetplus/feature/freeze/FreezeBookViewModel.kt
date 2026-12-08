@@ -47,7 +47,7 @@ class FreezeBookViewModel(
             return@combine false
         }
 
-        val isFreeUser = user.premium == false
+        val isFreeUser = user.premium != true
         val hasMultipleBooks = books.size > 1
         val shouldShowDialog = isFreeUser && hasMultipleBooks
         shouldShowDialog

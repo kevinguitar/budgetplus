@@ -34,6 +34,18 @@ class FreezeBookViewModelTest {
     }
 
     @Test
+    fun `showFreezeDialog is true when premium state is unknown and user has multiple books`() = runTest {
+        val authManager = FakeAuthManager(user = User(premium = null))
+        val bookRepo = FakeBookRepo(books = listOf(Book(id = "1"), Book(id = "2")))
+        val model = createFreezeBookVm(authManager, bookRepo)
+
+        model.showFreezeDialog.test {
+            assertFalse(awaitItem()) // initial state
+            assertTrue(awaitItem())
+        }
+    }
+
+    @Test
     fun `showFreezeDialog is false when user is premium`() = runTest {
         val authManager = FakeAuthManager(user = User(premium = true))
         val bookRepo = FakeBookRepo(books = listOf(Book(id = "1"), Book(id = "2")))
