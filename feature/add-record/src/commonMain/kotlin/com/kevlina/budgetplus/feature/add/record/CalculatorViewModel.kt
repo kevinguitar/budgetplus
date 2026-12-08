@@ -188,7 +188,10 @@ class CalculatorViewModel(
             CalculatorAction.Evaluate -> evaluate()
             CalculatorAction.Ok -> {
                 evaluate()
-                recordFlow.sendEvent()
+                // The OK button is disabled on a frozen book, but the hardware Enter key still sends Ok.
+                if (!freezeBookVm.isBookFrozen.value) {
+                    recordFlow.sendEvent()
+                }
             }
         }
     }

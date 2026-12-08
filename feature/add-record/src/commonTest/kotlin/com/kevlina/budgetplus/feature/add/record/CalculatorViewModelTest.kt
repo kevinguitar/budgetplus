@@ -1,21 +1,28 @@
 package com.kevlina.budgetplus.feature.add.record
 
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
 import com.kevlina.budgetplus.core.common.ExpressionEvaluator
 import com.kevlina.budgetplus.core.common.fixtures.FakeSnackbarSender
 import com.kevlina.budgetplus.core.common.fixtures.FakeTracker
+import com.kevlina.budgetplus.core.data.fixtures.FakeBookRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakePreference
 import com.kevlina.budgetplus.core.data.fixtures.FakeVibratorManager
+import com.kevlina.budgetplus.core.data.remote.Book
 import com.kevlina.budgetplus.core.settings.api.CalculatorSettings
 import com.kevlina.budgetplus.core.unit.test.BaseTest
 import com.kevlina.budgetplus.feature.add.record.ui.CalculatorAction
 import com.kevlina.budgetplus.feature.add.record.ui.CalculatorButton
+import com.kevlina.budgetplus.feature.freeze.FreezeBookViewModel
 import com.kevlina.budgetplus.feature.freeze.createFreezeBookVm
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CalculatorViewModelTest: BaseTest(observeComposeSnapshots = true) {
@@ -91,7 +98,35 @@ class CalculatorViewModelTest: BaseTest(observeComposeSnapshots = true) {
         assertEquals("44", calculator.priceText.text)
     }
 
-    private fun TestScope.createCalculator() = CalculatorViewModel(
+    @Test
+    fun `ok sends the record event`() = runTest {
+        val calculator = createCalculator()
+        calculator.input("10")
+        calculator.evaluate()
+        assertTrue(calculator.recordFlow.value.consume() != null)
+    }
+
+    @Test
+    fun `ok does not send the record event on a frozen book`() = runTest {
+        val freezeBookVm = createFreezeBookVm(
+            bookRepo = FakeBookRepo(book = Book(id = "frozen")),
+            preference = FakePreference {
+                set(stringPreferencesKey("activatedBookIdKey"), "activated")
+            },
+        )
+        // The calculator UI keeps the frozen state subscribed while it's shown.
+        freezeBookVm.isBookFrozen.launchIn(backgroundScope)
+        runCurrent()
+
+        val calculator = createCalculator(freezeBookVm)
+        calculator.input("10")
+        calculator.evaluate()
+        assertNull(calculator.recordFlow.value.consume())
+    }
+
+    private fun TestScope.createCalculator(
+        freezeBookVm: FreezeBookViewModel = createFreezeBookVm(),
+    ) = CalculatorViewModel(
         vibrator = FakeVibratorManager(),
         calculatorSettings = CalculatorSettings(
             appScope = backgroundScope,
@@ -100,7 +135,7 @@ class CalculatorViewModelTest: BaseTest(observeComposeSnapshots = true) {
         ),
         snackbarSender = FakeSnackbarSender(),
         speakToRecordVm = fakeSpeakToRecordVm,
-        freezeBookVm = createFreezeBookVm(),
+        freezeBookVm = freezeBookVm,
         expressionEvaluator = ExpressionEvaluator(),
         appScope = backgroundScope
     )
