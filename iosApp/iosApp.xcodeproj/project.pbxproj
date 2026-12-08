@@ -948,7 +948,7 @@
 			repositoryURL = "https://github.com/facebook/facebook-ios-sdk";
 			requirement = {
 				kind = exactVersion;
-				version = 18.0.3;
+				version = 19.0.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
