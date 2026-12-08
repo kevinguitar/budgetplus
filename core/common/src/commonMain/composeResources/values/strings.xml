@@ -221,6 +221,9 @@
     <string name="settings_pie_chart">Pie Chart</string>
     <string name="settings_calculator_button">Calculator Decimal Button</string>
     <string name="settings_calculator_dot">Decimal Point</string>
+    <string name="settings_speak_to_record_local_llm">Voice Recording with On-Device AI</string>
+    <string name="settings_speak_to_record_local_llm_desc">Understands what you say, then fills in the note, amount and category. Runs privately on this device.</string>
+    <string name="settings_speak_to_record_local_llm_not_supported">On-device AI isn't supported on this device</string>
     <string name="settings_share_app">Share the app with friends</string>
     <string name="settings_share_app_message">I found an awesome budget app! Try it out!\n%1$s</string>
     <string name="settings_rate_us">Rate Us on %1$s</string>

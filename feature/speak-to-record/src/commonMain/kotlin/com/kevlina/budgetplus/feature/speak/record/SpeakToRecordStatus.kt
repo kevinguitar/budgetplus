@@ -11,6 +11,11 @@ sealed interface SpeakToRecordStatus {
 
     data object Recognizing : SpeakToRecordStatus
 
+    /**
+     * The speech is converted to [text], which is being parsed into a record.
+     */
+    data class Transcribed(val text: String) : SpeakToRecordStatus
+
     data object NoResult : SpeakToRecordStatus
 
     data class Error(val message: String) : SpeakToRecordStatus
@@ -18,7 +23,16 @@ sealed interface SpeakToRecordStatus {
     data class Success(
         val name: String,
         val price: Double?,
+        /**
+         * One of the categories the parser was given, `null` when none of them is inferred.
+         */
+        val category: String? = null,
     ) : SpeakToRecordStatus
 
-    companion object
+    companion object {
+
+        fun fromTranscript(text: String?): SpeakToRecordStatus {
+            return if (text.isNullOrBlank()) NoResult else Transcribed(text)
+        }
+    }
 }

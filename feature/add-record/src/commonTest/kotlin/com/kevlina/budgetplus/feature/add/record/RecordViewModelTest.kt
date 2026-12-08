@@ -19,27 +19,37 @@ import com.kevlina.budgetplus.core.common.nav.BookDest
 import com.kevlina.budgetplus.core.common.nav.NavController
 import com.kevlina.budgetplus.core.common.now
 import com.kevlina.budgetplus.core.data.CurrencyExchangeRepo
+import com.kevlina.budgetplus.core.data.LocalLlmRecord
 import com.kevlina.budgetplus.core.data.RecordPrefill
 import com.kevlina.budgetplus.core.data.RecordPrefillHolder
+import com.kevlina.budgetplus.core.data.fixtures.FakeAppLanguageProvider
 import com.kevlina.budgetplus.core.data.fixtures.FakeAuthManager
 import com.kevlina.budgetplus.core.data.fixtures.FakeBookRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeCurrencyExchangeRepo
+import com.kevlina.budgetplus.core.data.fixtures.FakeLocalLlm
 import com.kevlina.budgetplus.core.data.fixtures.FakePreference
 import com.kevlina.budgetplus.core.data.fixtures.FakeRecordRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeVibratorManager
 import com.kevlina.budgetplus.core.data.remote.Book
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.settings.api.CalculatorSettings
+import com.kevlina.budgetplus.core.settings.api.SpeakToRecordSettings
 import com.kevlina.budgetplus.core.ui.bubble.FakeBubbleRepo
 import com.kevlina.budgetplus.core.unit.test.BaseTest
 import com.kevlina.budgetplus.feature.category.pills.CategoriesViewModel
 import com.kevlina.budgetplus.feature.freeze.createFreezeBookVm
 import com.kevlina.budgetplus.feature.speak.record.RecordActor
 import com.kevlina.budgetplus.feature.speak.record.SpeakToRecord
+import com.kevlina.budgetplus.feature.speak.record.SpeakToRecordStatus
 import com.kevlina.budgetplus.feature.speak.record.SpeakToRecordViewModel
+import com.kevlina.budgetplus.feature.speak.record.impl.SpeakResultParser
 import com.kevlina.budgetplus.inapp.review.fixtures.FakeInAppReviewManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -496,13 +506,129 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
         assertEquals("Dinner", FakeRecordRepo.lastCreatedRecord?.name)
     }
 
+    @Test
+    fun `speak result fills in the note, price and the mentioned category`() = runTest {
+        val categoriesVm = createCategoriesVm()
+        val speakToRecordVm = createSpeakToRecordVm(
+            statusFlow = flowOf(SpeakToRecordStatus.Transcribed("Food truck 9 dollars"))
+        )
+        val model = createModel(
+            calculatorVm = createCalculatorVm(speakToRecordVm),
+            categoriesVm = categoriesVm,
+        )
+
+        speakToRecordVm.onButtonTap()
+
+        assertEquals("Food truck", model.note.text.toString())
+        assertEquals("9", model.calculatorVm.priceText.text.toString())
+        assertEquals("Food", categoriesVm.category.value)
+    }
+
+    @Test
+    fun `speak result overrides the category the user picked`() = runTest {
+        val categoriesVm = createCategoriesVm().apply { setCategory("Transport") }
+        val speakToRecordVm = createSpeakToRecordVm(
+            statusFlow = flowOf(SpeakToRecordStatus.Transcribed("Food truck 9 dollars"))
+        )
+        val model = createModel(
+            calculatorVm = createCalculatorVm(speakToRecordVm),
+            categoriesVm = categoriesVm,
+        )
+
+        speakToRecordVm.onButtonTap()
+
+        assertEquals("Food truck", model.note.text.toString())
+        assertEquals("Food", categoriesVm.category.value)
+    }
+
+    @Test
+    fun `speak result overrides the category the user picked with the local LLM category`() = runTest {
+        val categoriesVm = createCategoriesVm().apply { setCategory("Transport") }
+        val speakToRecordVm = createSpeakToRecordVm(
+            statusFlow = flowOf(SpeakToRecordStatus.Transcribed("I paid 10 dollars for the dinner")),
+            localLlm = FakeLocalLlm(
+                isSupported = true,
+                record = LocalLlmRecord(name = "dinner", price = 10.0, category = "food"),
+            ),
+        )
+        val model = createModel(
+            calculatorVm = createCalculatorVm(speakToRecordVm),
+            categoriesVm = categoriesVm,
+        )
+
+        speakToRecordVm.onButtonTap()
+
+        assertEquals("dinner", model.note.text.toString())
+        assertEquals("10", model.calculatorVm.priceText.text.toString())
+        assertEquals("Food", categoriesVm.category.value)
+    }
+
+    @Test
+    fun `speak result keeps the category the user picked when no category is inferred`() = runTest {
+        val categoriesVm = createCategoriesVm().apply { setCategory("Transport") }
+        val speakToRecordVm = createSpeakToRecordVm(
+            statusFlow = flowOf(SpeakToRecordStatus.Transcribed("Lunch 9 dollars"))
+        )
+        val model = createModel(
+            calculatorVm = createCalculatorVm(speakToRecordVm),
+            categoriesVm = categoriesVm,
+        )
+
+        speakToRecordVm.onButtonTap()
+
+        assertEquals("Lunch", model.note.text.toString())
+        assertEquals("Transport", categoriesVm.category.value)
+    }
+
+    @Test
+    fun `speak result picks from the categories of the current type`() = runTest {
+        val categoriesVm = createCategoriesVm()
+        val speakToRecordVm = createSpeakToRecordVm(
+            statusFlow = flowOf(SpeakToRecordStatus.Transcribed("Food truck 9 dollars"))
+        )
+        createModel(
+            calculatorVm = createCalculatorVm(speakToRecordVm),
+            categoriesVm = categoriesVm,
+        ).setType(RecordType.Income)
+
+        speakToRecordVm.onButtonTap()
+
+        assertNull(categoriesVm.category.value)
+    }
+
+    private val speakBook = Book(
+        id = "book",
+        expenseCategories = setOf("Food", "Transport"),
+        incomeCategories = setOf("Salary"),
+    )
+
+    private fun createCategoriesVm() = CategoriesViewModel(bookRepo = FakeBookRepo(book = speakBook))
+
+    private fun TestScope.createSpeakToRecordVm(
+        statusFlow: Flow<SpeakToRecordStatus>,
+        localLlm: FakeLocalLlm = FakeLocalLlm(),
+    ) = SpeakToRecordViewModel(
+        speakToRecord = object : SpeakToRecord {
+            override fun startRecording(): RecordActor = RecordActor(
+                statusFlow = statusFlow,
+                stopRecording = {}
+            )
+        },
+        speakResultParser = createSpeakResultParser(backgroundScope, FakeBookRepo(book = speakBook), localLlm),
+        snackbarSender = FakeSnackbarSender(),
+        bubbleRepo = FakeBubbleRepo(),
+        openAppSettingsAction = {}
+    )
+
     private val widgetBook = Book(
         id = "widget_book",
         expenseCategories = setOf("Food"),
         incomeCategories = setOf("Salary"),
     )
 
-    private fun TestScope.createCalculatorVm() = CalculatorViewModel(
+    private fun TestScope.createCalculatorVm(
+        speakToRecordVm: SpeakToRecordViewModel = fakeSpeakToRecordVm,
+    ) = CalculatorViewModel(
         vibrator = FakeVibratorManager(),
         calculatorSettings = CalculatorSettings(
             appScope = backgroundScope,
@@ -510,7 +636,7 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             tracker = tracker,
         ),
         snackbarSender = snackbarSender,
-        speakToRecordVm = fakeSpeakToRecordVm,
+        speakToRecordVm = speakToRecordVm,
         freezeBookVm = createFreezeBookVm(),
         expressionEvaluator = ExpressionEvaluator(),
         appScope = backgroundScope
@@ -531,6 +657,7 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
         isPremium: Boolean = false,
         currencyExchangeRepo: CurrencyExchangeRepo = FakeCurrencyExchangeRepo(),
         calculatorVm: CalculatorViewModel = createCalculatorVm(),
+        categoriesVm: CategoriesViewModel = this@RecordViewModelTest.categoriesVm,
         bookRepo: FakeBookRepo = FakeBookRepo(
             book = Book(id = "book"),
             currentBookId = "book",
@@ -565,6 +692,26 @@ private suspend fun EventFlow<Unit>.awaitUnconsumedEvent() {
     assertEquals(Unit, mapNotNull { it.consume() }.first())
 }
 
+private fun createSpeakResultParser(
+    scope: CoroutineScope,
+    bookRepo: FakeBookRepo = FakeBookRepo(),
+    localLlm: FakeLocalLlm = FakeLocalLlm(),
+): SpeakResultParser {
+    val tracker = FakeTracker()
+    return SpeakResultParser(
+        settings = SpeakToRecordSettings(
+            appScope = scope,
+            preference = FakePreference(),
+            localLlm = localLlm,
+            tracker = tracker,
+        ),
+        localLlm = localLlm,
+        bookRepo = bookRepo,
+        appLanguageProvider = FakeAppLanguageProvider(),
+        tracker = tracker,
+    )
+}
+
 val fakeSpeakToRecordVm = SpeakToRecordViewModel(
     snackbarSender = FakeSnackbarSender(),
     speakToRecord = object : SpeakToRecord {
@@ -573,6 +720,7 @@ val fakeSpeakToRecordVm = SpeakToRecordViewModel(
             stopRecording = {}
         )
     },
+    speakResultParser = createSpeakResultParser(CoroutineScope(Dispatchers.Unconfined)),
     bubbleRepo = FakeBubbleRepo(),
     openAppSettingsAction = {}
 )

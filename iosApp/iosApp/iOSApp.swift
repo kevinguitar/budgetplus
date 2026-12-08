@@ -51,6 +51,10 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         // app start actions run, MetaAppEventsImpl is one of them.
         MetaAppEventsBridge.shared.setDelegate(delegate: MetaAppEventsHandler())
 
+        // Foundation Models is Swift only as well. Must be registered before the app start
+        // actions run, SpeakToRecordSettings checks the support when it's created.
+        LocalLlmBridge.shared.setDelegate(delegate: LocalLlmHandler())
+
         #if !DEBUG
         // Kotlin objects are exposed through `shared`. Calling `CrashlyticsInitializer.initialize()`
         // on the type resolves to NSObject's `+initialize` instead, which silently does nothing.

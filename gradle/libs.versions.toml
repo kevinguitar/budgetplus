@@ -113,6 +113,8 @@ google-play-update = "com.google.android.play:app-update-ktx:2.1.0"
 install-referrer = "com.android.installreferrer:installreferrer:2.2"
 junit-android = "androidx.test.ext:junit:1.3.0"
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+# https://developers.google.com/ml-kit/genai/prompt/android
+mlkit-genai-prompt = "com.google.mlkit:genai-prompt:1.0.0"
 kermit-crashlytics = { module = "co.touchlab:kermit-crashlytics", version.ref = "kermit" }
 keval = "com.notkamui.libs:keval:2.1.0"
 kotlin-serialization = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"
