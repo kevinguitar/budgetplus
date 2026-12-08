@@ -42,6 +42,7 @@ import budgetplus.core.common.generated.resources.ic_instagram
 import budgetplus.core.common.generated.resources.ic_language
 import budgetplus.core.common.generated.resources.ic_lock_person
 import budgetplus.core.common.generated.resources.ic_logout
+import budgetplus.core.common.generated.resources.ic_mic
 import budgetplus.core.common.generated.resources.ic_paid
 import budgetplus.core.common.generated.resources.ic_privacy_tip
 import budgetplus.core.common.generated.resources.ic_share
@@ -80,6 +81,8 @@ import budgetplus.core.common.generated.resources.settings_rate_us
 import budgetplus.core.common.generated.resources.settings_rename_book
 import budgetplus.core.common.generated.resources.settings_rename_user
 import budgetplus.core.common.generated.resources.settings_share_app
+import budgetplus.core.common.generated.resources.settings_speak_to_record_local_llm
+import budgetplus.core.common.generated.resources.settings_speak_to_record_local_llm_desc
 import budgetplus.core.common.generated.resources.settings_view_members
 import budgetplus.core.common.generated.resources.username_title
 import com.kevlina.budgetplus.core.common.Logger
@@ -122,6 +125,7 @@ internal fun SettingsContent(
     val vibrateOnInput by vm.vibrator.vibrateOnInput.collectAsStateWithLifecycle()
     val chartMode by vm.chartModeSettings.chartMode.collectAsStateWithLifecycle()
     val calculatorButtonType by vm.calculatorSettings.buttonType.collectAsStateWithLifecycle()
+    val useLocalLlmForSpeakToRecord by vm.useLocalLlmForSpeakToRecord.collectAsStateWithLifecycle()
 
     var isRenameUserDialogShown by remember { mutableStateOf(false) }
     var isRenameBookDialogShown by remember { mutableStateOf(false) }
@@ -285,6 +289,28 @@ internal fun SettingsContent(
                 )
             },
             onClick = vm.vibrator::toggleVibrateOnInput
+        )
+
+        SettingsItem(
+            text = stringResource(Res.string.settings_speak_to_record_local_llm),
+            description = stringResource(Res.string.settings_speak_to_record_local_llm_desc),
+            icon = vectorResource(Res.drawable.ic_mic),
+            modifier = Modifier.thenIf(UiTestFlags.enabled) {
+                Modifier.semantics {
+                    contentDescription = "settings_speak_to_record_local_llm_" +
+                        if (useLocalLlmForSpeakToRecord) "on" else "off"
+                }
+            },
+            action = {
+                Switch(
+                    checked = useLocalLlmForSpeakToRecord,
+                    onCheckedChange = vm::setUseLocalLlmForSpeakToRecord,
+                    modifier = Modifier
+                        .scale(0.8F)
+                        .padding(end = 10.dp)
+                )
+            },
+            onClick = { vm.setUseLocalLlmForSpeakToRecord(!useLocalLlmForSpeakToRecord) }
         )
 
         SettingsItem(

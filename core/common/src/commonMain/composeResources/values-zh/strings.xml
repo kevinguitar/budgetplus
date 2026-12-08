@@ -213,6 +213,9 @@
     <string name="settings_pie_chart">饼图</string>
     <string name="settings_calculator_button">计算器小数点按钮</string>
     <string name="settings_calculator_dot">小数点</string>
+    <string name="settings_speak_to_record_local_llm">语音记账使用设备端 AI</string>
+    <string name="settings_speak_to_record_local_llm_desc">理解您说的话，自动填入内容、金额与类别。全程在本机处理，保护您的隐私。</string>
+    <string name="settings_speak_to_record_local_llm_not_supported">此设备不支持设备端 AI</string>
     <string name="settings_share_app">分享 App 给好友</string>
     <string name="settings_share_app_message">我发现了一款超好用的记账 App，快下载来试试吧！\n%1$s</string>
     <string name="settings_rate_us">在 %1$s 上评价</string>

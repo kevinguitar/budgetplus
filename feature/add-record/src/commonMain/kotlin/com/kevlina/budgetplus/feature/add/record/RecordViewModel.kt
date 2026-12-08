@@ -200,10 +200,15 @@ internal class RecordViewModel(
             .consumeEach { record() }
             .launchIn(viewModelScope)
 
+        type
+            .onEach(calculatorVm.speakToRecordVm::setRecordType)
+            .launchIn(viewModelScope)
+
         calculatorVm.speakToRecordVm.speakResultFlow
             .consumeEach {
                 note.setTextAndPlaceCursorAtEnd(it.name)
                 it.price?.let(calculatorVm::setPrice)
+                it.category?.let(categoriesVm::setCategory)
             }
             .launchIn(viewModelScope)
 

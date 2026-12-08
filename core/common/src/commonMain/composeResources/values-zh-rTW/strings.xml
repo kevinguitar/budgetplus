@@ -213,6 +213,9 @@
     <string name="settings_pie_chart">圓餅圖</string>
     <string name="settings_calculator_button">計算機小數點按鈕</string>
     <string name="settings_calculator_dot">小數點</string>
+    <string name="settings_speak_to_record_local_llm">語音記帳使用裝置端 AI</string>
+    <string name="settings_speak_to_record_local_llm_desc">理解您說的話，自動填入內容、金額與類別。全程在本機處理，保護您的隱私。</string>
+    <string name="settings_speak_to_record_local_llm_not_supported">此裝置不支援裝置端 AI</string>
     <string name="settings_share_app">分享 App 給好友</string>
     <string name="settings_share_app_message">我發現了一款超好用的記帳 App，快下載來試試吧！\n%1$s</string>
     <string name="settings_rate_us">在 %1$s 上評價</string>

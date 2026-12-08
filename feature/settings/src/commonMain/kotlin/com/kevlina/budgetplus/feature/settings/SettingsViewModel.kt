@@ -7,6 +7,7 @@ import budgetplus.core.common.generated.resources.settings_book_deleted
 import budgetplus.core.common.generated.resources.settings_book_left
 import budgetplus.core.common.generated.resources.settings_rename_book_success
 import budgetplus.core.common.generated.resources.settings_rename_user_success
+import budgetplus.core.common.generated.resources.settings_speak_to_record_local_llm_not_supported
 import com.kevlina.budgetplus.core.ads.AdsConsentManager
 import com.kevlina.budgetplus.core.common.SnackbarSender
 import com.kevlina.budgetplus.core.common.Tracker
@@ -19,6 +20,7 @@ import com.kevlina.budgetplus.core.data.AuthManager
 import com.kevlina.budgetplus.core.data.BookRepo
 import com.kevlina.budgetplus.core.settings.api.CalculatorSettings
 import com.kevlina.budgetplus.core.settings.api.ChartModeSettings
+import com.kevlina.budgetplus.core.settings.api.SpeakToRecordSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
@@ -35,6 +37,7 @@ internal class SettingsViewModel(
     private val snackbarSender: SnackbarSender,
     private val tracker: Tracker,
     private val adsConsentManager: AdsConsentManager,
+    private val speakToRecordSettings: SpeakToRecordSettings,
     val vibrator: VibratorManager,
     val chartModeSettings: ChartModeSettings,
     val calculatorSettings: CalculatorSettings,
@@ -63,6 +66,13 @@ internal class SettingsViewModel(
 
     val isDeletingAccount: StateFlow<Boolean>
         field = MutableStateFlow(false)
+
+    val useLocalLlmForSpeakToRecord = speakToRecordSettings.useLocalLlm
+
+    init {
+        // Apple Intelligence can be turned on and off in the system settings meanwhile.
+        viewModelScope.launch { speakToRecordSettings.refreshSupport() }
+    }
 
     fun trackBatchRecordClicked() {
         tracker.logEvent("settings_batch_record_click")
@@ -95,6 +105,14 @@ internal class SettingsViewModel(
                 snackbarSender.send(getString(Res.string.settings_rename_book_success, newName))
             } catch (e: Exception) {
                 snackbarSender.sendError(e)
+            }
+        }
+    }
+
+    fun setUseLocalLlmForSpeakToRecord(enabled: Boolean) {
+        viewModelScope.launch {
+            if (!speakToRecordSettings.setUseLocalLlm(enabled)) {
+                snackbarSender.send(Res.string.settings_speak_to_record_local_llm_not_supported)
             }
         }
     }

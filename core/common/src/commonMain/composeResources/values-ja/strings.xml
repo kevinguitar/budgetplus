@@ -213,6 +213,9 @@
     <string name="settings_pie_chart">円グラフ</string>
     <string name="settings_calculator_button">電卓の小数点ボタン</string>
     <string name="settings_calculator_dot">小数点</string>
+    <string name="settings_speak_to_record_local_llm">音声記録でオンデバイス AI を使用</string>
+    <string name="settings_speak_to_record_local_llm_desc">話した言葉を理解して、内容・金額・カテゴリを自動で入力します。処理はすべてこのデバイス上で行われます。</string>
+    <string name="settings_speak_to_record_local_llm_not_supported">このデバイスはオンデバイス AI に対応していません</string>
     <string name="settings_share_app">友達にアプリを共有する</string>
     <string name="settings_share_app_message">使いやすい記帳アプリを見つけました、ぜひダウンロードして試してみてください！\n%1$s</string>
     <string name="settings_rate_us">%1$s で評価する</string>

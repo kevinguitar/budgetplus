@@ -1,5 +1,6 @@
 package com.kevlina.budgetplus.core.data.remote
 
+import com.kevlina.budgetplus.core.common.RecordType
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 
@@ -17,3 +18,8 @@ data class Book(
     val archivedOn: Long? = null,
     val allowMembersEdit: Boolean? = null,
 )
+
+fun Book.categoriesOf(type: RecordType): Set<String> = when (type) {
+    RecordType.Expense -> expenseCategories
+    RecordType.Income -> incomeCategories
+}

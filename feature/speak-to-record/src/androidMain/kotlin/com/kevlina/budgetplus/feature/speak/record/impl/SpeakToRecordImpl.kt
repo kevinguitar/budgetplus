@@ -20,7 +20,6 @@ import java.util.Locale
 @ContributesBinding(AppScope::class)
 internal class SpeakToRecordImpl(
     private val context: Context,
-    private val speakResultParser: SpeakResultParser,
     private val tracker: Tracker,
 ) : SpeakToRecord {
 
@@ -51,7 +50,7 @@ internal class SpeakToRecordImpl(
                 val data = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 Logger.d("SpeechRecognizer: Results received $data")
                 // First element is the most likely candidate.
-                statusFlow.tryEmit(speakResultParser.parse(data?.firstOrNull()))
+                statusFlow.tryEmit(SpeakToRecordStatus.fromTranscript(data?.firstOrNull()))
             }
 
             override fun onError(code: Int) {

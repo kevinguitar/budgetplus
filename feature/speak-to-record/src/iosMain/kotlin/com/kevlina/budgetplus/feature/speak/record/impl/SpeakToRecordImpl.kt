@@ -23,7 +23,6 @@ import platform.Speech.SFSpeechRecognizer
 
 @ContributesBinding(AppScope::class)
 internal class SpeakToRecordImpl(
-    private val speakResultParser: SpeakResultParser,
     private val tracker: Tracker,
 ) : SpeakToRecord {
 
@@ -85,7 +84,7 @@ internal class SpeakToRecordImpl(
 
                 val text = result.bestTranscription.formattedString
                 Logger.d("SpeechRecognizer: Results received $text")
-                statusFlow.tryEmit(speakResultParser.parse(text))
+                statusFlow.tryEmit(SpeakToRecordStatus.fromTranscript(text))
             }
         }
 

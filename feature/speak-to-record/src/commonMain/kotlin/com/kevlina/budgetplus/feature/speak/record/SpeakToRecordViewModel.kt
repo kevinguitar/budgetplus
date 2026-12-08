@@ -10,13 +10,16 @@ import budgetplus.core.common.generated.resources.record_speech_recognition_not_
 import com.kevlina.budgetplus.core.common.EventFlow
 import com.kevlina.budgetplus.core.common.MutableEventFlow
 import com.kevlina.budgetplus.core.common.OpenAppSettingsAction
+import com.kevlina.budgetplus.core.common.RecordType
 import com.kevlina.budgetplus.core.common.SnackbarSender
 import com.kevlina.budgetplus.core.common.sendEvent
 import com.kevlina.budgetplus.core.ui.bubble.BubbleDest
 import com.kevlina.budgetplus.core.ui.bubble.BubbleRepo
+import com.kevlina.budgetplus.feature.speak.record.impl.SpeakResultParser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -26,13 +29,16 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
 class SpeakToRecordViewModel(
     private val speakToRecord: SpeakToRecord,
+    private val speakResultParser: SpeakResultParser,
     private val snackbarSender: SnackbarSender,
     private val bubbleRepo: BubbleRepo,
     private val openAppSettingsAction: OpenAppSettingsAction,
@@ -43,8 +49,18 @@ class SpeakToRecordViewModel(
 
     private val recordActorFlow = MutableStateFlow<RecordActor?>(null)
 
-    private val recordStatusFlow = recordActorFlow
+    private val recordType = MutableStateFlow(RecordType.Expense)
+
+    // Shared, so the transcript is parsed once for all the collectors.
+    private val recordStatusFlow: SharedFlow<SpeakToRecordStatus> = recordActorFlow
         .flatMapLatest { it?.statusFlow ?: emptyFlow() }
+        .transform { status ->
+            emit(status)
+            if (status is SpeakToRecordStatus.Transcribed) {
+                emit(speakResultParser.parse(status.text, recordType.value))
+            }
+        }
+        .shareIn(viewModelScope, SharingStarted.Eagerly)
 
     val showLoader: StateFlow<Boolean> = recordStatusFlow
         .flatMapLatest {
@@ -57,6 +73,9 @@ class SpeakToRecordViewModel(
                     delay(1.seconds)
                     emit(false)
                 }
+
+                // The parsing has its own timeout.
+                is SpeakToRecordStatus.Transcribed -> flowOf(true)
 
                 SpeakToRecordStatus.DeviceNotSupported,
                 is SpeakToRecordStatus.Error,
@@ -75,6 +94,13 @@ class SpeakToRecordViewModel(
         recordStatusFlow
             .onEach(::handleStatus)
             .launchIn(viewModelScope)
+    }
+
+    /**
+     * The type of the record being added, the parser picks from its categories.
+     */
+    fun setRecordType(type: RecordType) {
+        recordType.value = type
     }
 
     fun onButtonTap() {
@@ -105,7 +131,10 @@ class SpeakToRecordViewModel(
                 snackbarSender.send(Res.string.record_speech_recognition_not_supported)
             }
 
-            SpeakToRecordStatus.ReadyToSpeak, SpeakToRecordStatus.Recognizing -> Unit
+            SpeakToRecordStatus.ReadyToSpeak,
+            SpeakToRecordStatus.Recognizing,
+            is SpeakToRecordStatus.Transcribed,
+                -> Unit
 
             is SpeakToRecordStatus.Error -> snackbarSender.send(status.message)
 
