@@ -67,6 +67,10 @@ maestro_test_retry() {
   local suite_name="$1"
   local attempt=1
   while true; do
+    if ! ensure_simulator_booted; then
+      record_flow_failure "$suite_name" "Simulator shut down and could not be rebooted" || true
+      return 1
+    fi
     if maestro_test "$suite_name" "${@:2}"; then
       return 0
     fi
@@ -103,6 +107,32 @@ run_flow_dir() {
   return "$result"
 }
 
+simulator_is_booted() {
+  run_bounded 30s xcrun simctl list devices 2>/dev/null | grep -F "($SIMULATOR_ID)" | grep -qF '(Booted)'
+}
+
+# Applies the English locale the flows assert against. Global defaults survive a
+# reboot, but writing them again after recovery costs nothing.
+force_english_locale() {
+  xcrun simctl spawn "$SIMULATOR_ID" defaults write -g AppleLanguages '("en-US")'
+  xcrun simctl spawn "$SIMULATOR_ID" defaults write -g AppleLocale "en_US"
+}
+
+# The CI simulator sometimes shuts down mid-suite with no shutdown sequence in its log.
+# Without this, every later flow fails with "Device ... is not connected" and each retry
+# fails on the keychain reset ("Unable to lookup in current state: Shutdown"). Boot it
+# again so the remaining flows can run. Installed apps and the keychain stay on disk.
+ensure_simulator_booted() {
+  simulator_is_booted && return 0
+  echo "::warning::Simulator $SIMULATOR_ID is not booted; booting it again." >&2
+  run_bounded 120s xcrun simctl boot "$SIMULATOR_ID" || true
+  if ! run_bounded 300s xcrun simctl bootstatus "$SIMULATOR_ID" -b; then
+    echo "::error::Simulator $SIMULATOR_ID did not finish booting." >&2
+    return 1
+  fi
+  force_english_locale
+}
+
 # Reinstalls the app from a fully reset state (fresh keychain wipes the persisted
 # Firebase auth session, which launchApp:clearState does not clear on iOS).
 reset_app() {
@@ -111,6 +141,7 @@ reset_app() {
   local attempt
   for attempt in 1 2; do
     echo "Resetting iOS app (attempt $attempt/2)"
+    ensure_simulator_booted || continue
     run_bounded 15s xcrun simctl terminate "$SIMULATOR_ID" com.kevlina.budgetplus >/dev/null 2>&1 || true
     run_bounded 30s xcrun simctl uninstall "$SIMULATOR_ID" com.kevlina.budgetplus >/dev/null 2>&1 || true
     echo "Resetting simulator keychain"
@@ -200,8 +231,7 @@ if [[ "$SUITES_ONLY" == true ]]; then
 fi
 
 # Force English before launching the app.
-xcrun simctl spawn "$SIMULATOR_ID" defaults write -g AppleLanguages '("en-US")'
-xcrun simctl spawn "$SIMULATOR_ID" defaults write -g AppleLocale "en_US"
+force_english_locale
 
 export SIMULATOR_ID SHARD MAESTRO_FLOW_ATTEMPTS MAESTRO_FLOW_FILTER UI_TEST_APP_PATH
 

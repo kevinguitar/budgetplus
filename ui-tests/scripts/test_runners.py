@@ -51,7 +51,12 @@ elif command == 'xcrun' and 'keychain' in args:
             sys.exit(124)
     sys.exit(int(os.environ.get('MOCK_KEYCHAIN_STATUS', '0')))
 elif command == 'xcrun' and 'list' in args:
-    print('    iPhone 17 Pro UI Tests (mock-simulator) (Booted)')
+    calls = [json.loads(line) for line in Path(os.environ['MOCK_LOG']).read_text().splitlines()]
+    lists = sum(call[0] == 'xcrun' and 'list' in call for call in calls)
+    state = 'Shutdown' if os.environ.get('MOCK_SIMULATOR_SHUTDOWN_AT') == str(lists) else 'Booted'
+    print('    iPhone 17 Pro UI Tests (mock-simulator) (' + state + ')')
+elif command == 'xcrun' and 'bootstatus' in args:
+    sys.exit(int(os.environ.get('MOCK_BOOTSTATUS_STATUS', '0')))
 elif command == 'firebase':
     sys.exit(subprocess.call(['bash', '-c', args[-1]]))
 elif command == 'xcodebuild':
@@ -79,7 +84,8 @@ class RunnerTests(unittest.TestCase):
         for key in ("MOCK_FAIL_FLOW", "MOCK_INSTALL_STATUS", "MOCK_FAIL_ONCE_FLOW",
                     "MOCK_NO_REPORT", "UI_TEST_RUN_ID", "MAESTRO_FLOW_FILTER", "MOCK_CLEAR_STATUS",
                     "UI_TEST_APK", "UI_TEST_APP_PATH", "MOCK_BUILD_STATUS", "MOCK_BUILD_CONFIG",
-                    "MOCK_KEYCHAIN_FAIL_ONCE", "MOCK_KEYCHAIN_STATUS"):
+                    "MOCK_KEYCHAIN_FAIL_ONCE", "MOCK_KEYCHAIN_STATUS",
+                    "MOCK_SIMULATOR_SHUTDOWN_AT", "MOCK_BOOTSTATUS_STATUS"):
             self.env.pop(key, None)
 
     def run_suite(self, platform, shard, **env):
@@ -182,8 +188,33 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(sum(call[0] == "xcrun" and "install" in call for call in commands), 1)
         self.assertIn("keychain reset failed (attempt 1/2)", result.stderr)
         # Recovery must reset auth before the only install and before Maestro starts.
+        # Each reset attempt and each flow attempt first checks that the simulator is booted.
         steps = [call[2] for call in commands if call[0] == "xcrun"]
-        self.assertEqual(steps, ["terminate", "uninstall", "keychain"] * 2 + ["install"])
+        self.assertEqual(steps, ["list", "terminate", "uninstall", "keychain"] * 2 + ["install", "list"])
+
+    def test_ios_shut_down_simulator_is_rebooted_before_the_flow(self):
+        # List call 1 is the suite reset; call 2 is the check before the flow.
+        result, commands, flows = self.run_suite(
+            "ios", "free-a", MOCK_SIMULATOR_SHUTDOWN_AT="2", MAESTRO_FLOW_FILTER="/01-record-digit-entry\\.yml$")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(flows, ["ui-tests/after-login/free/01-record-digit-entry.yml"])
+        self.assertIn("is not booted; booting it again", result.stderr)
+        steps = [call[2] for call in commands if call[0] == "xcrun"]
+        self.assertEqual(steps, ["list", "terminate", "uninstall", "keychain", "install",
+                                 "list", "boot", "bootstatus", "spawn", "spawn"])
+        maestro = next(i for i, call in enumerate(commands) if call[0] == "maestro")
+        bootstatus = next(i for i, call in enumerate(commands) if "bootstatus" in call)
+        self.assertLess(bootstatus, maestro)
+
+    def test_ios_simulator_that_cannot_boot_fails_the_flow_without_running_it(self):
+        result, commands, flows = self.run_suite(
+            "ios", "free-a", MOCK_SIMULATOR_SHUTDOWN_AT="2", MOCK_BOOTSTATUS_STATUS="1",
+            MAESTRO_FLOW_FILTER="/01-record-digit-entry\\.yml$")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(flows, [])
+        self.assertIn("did not finish booting", result.stderr)
+        report = self.directory / "reports/after-login-free/01-record-digit-entry/report.xml"
+        self.assertEqual(ET.parse(report).getroot().get("errors"), "1")
 
     def test_ios_persistent_keychain_timeout_aborts_after_two_attempts(self):
         result, commands, flows = self.run_suite("ios", "free-a", MOCK_KEYCHAIN_STATUS="124")
