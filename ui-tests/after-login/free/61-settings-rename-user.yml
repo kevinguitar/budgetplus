@@ -14,7 +14,10 @@ appId: com.kevlina.budgetplus
 # field can trigger a very slow screenshot-diff wait that blows the maestro-driver's session
 # timeout and kills the flow. Erase/type directly into the focused field instead.
 - eraseText
-- inputText: "Tester"
+- runFlow:
+    file: ../../common/input-text.yml
+    env:
+      TEXT: "Tester"
 - pressKey: Enter
 # Verify the resulting member name, not merely that the input dialog closed.
 - extendedWaitUntil:

@@ -12,7 +12,10 @@ appId: com.kevlina.budgetplus
     timeout: 15000
 - tapOn:
     text: "My accounting book"
-- inputText: "Second Book"
+- runFlow:
+    file: ../../common/input-text.yml
+    env:
+      TEXT: "Second Book"
 # Dismiss the keyboard by tapping a neutral label (cross-platform).
 - tapOn:
     text: "Copy categories from"

@@ -239,6 +239,9 @@ Prefer existing setup, navigation, record, picker, and cleanup subflows over cop
   `record_amount_.*`: `below` compares top edges and the price text sits inside it.
 - Guard flaky taps with bounded retries and verify the destination. An enabled child
   icon does not prove its parent is actionable.
+- Type names into fields with `input-text.yml`, not a bare `inputText`. On iOS the
+  driver can report success while the Compose field receives nothing; the subflow
+  checks the text shows and retypes it if not.
 - Prefer positive visibility probes before optional recovery: negative conditions
   can wait for already-visible UI to disappear before deciding to skip a command.
 - Do not set optional subflow parameter defaults in config-level `env`; Maestro can
