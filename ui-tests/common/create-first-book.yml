@@ -4,7 +4,10 @@ appId: com.kevlina.budgetplus
 ---
 - tapOn:
     text: "My accounting book"
-- inputText: "UI Test Book"
+- runFlow:
+    file: input-text.yml
+    env:
+      TEXT: "UI Test Book"
 # A fresh iOS keyboard can show QuickPath onboarding while entering the name.
 # Dismiss it before hiding the keyboard/tapping Go, which the overlay intercepts.
 - runFlow:

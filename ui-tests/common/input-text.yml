@@ -1,0 +1,28 @@
+# Types TEXT into the focused field, then checks the field shows it.
+# On iOS CI the XCTest driver can type every character with no error while the Compose
+# field gets none of them: the field stays empty and the flow fails much later (Go stays
+# disabled, a rename keeps the old name). Erase and retype until the text shows.
+# Params: TEXT (regex-safe). The caller focuses the field first: a tap, or a dialog that
+# focuses its own field. Don't tap a focused field again: on iOS that can stall the driver.
+appId: com.kevlina.budgetplus
+---
+- inputText: "${TEXT}"
+- retry:
+    maxRetries: 2
+    commands:
+      # Positive probe: the usual case, where the text is there, skips the retype at once.
+      - evalScript: ${output.inputTextLanded = false}
+      - runFlow:
+          when:
+            visible:
+              text: ".*${TEXT}.*"
+          commands:
+            - evalScript: ${output.inputTextLanded = true}
+      - runFlow:
+          when:
+            true: ${!output.inputTextLanded}
+          commands:
+            - eraseText
+            - inputText: "${TEXT}"
+      - assertVisible:
+          text: ".*${TEXT}.*"

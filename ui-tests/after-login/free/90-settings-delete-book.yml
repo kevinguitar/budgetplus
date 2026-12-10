@@ -3,10 +3,13 @@ appId: com.kevlina.budgetplus
 ---
 - runFlow: ../../common/setup-login.yml
 - runFlow: ../../common/open-settings.yml
+# A slow iOS runner can take 2-13 s per hierarchy read, which left the 20 s default
+# room for only one swipe before Delete Book scrolled into view.
 - scrollUntilVisible:
     element:
       text: "Delete Book"
     direction: DOWN
+    timeout: 60000
 - tapOn:
     text: "Delete Book"
 - extendedWaitUntil:
