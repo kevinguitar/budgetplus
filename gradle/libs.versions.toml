@@ -41,7 +41,7 @@ revenuecat-kmp = "4.2.1"
 # https://github.com/ktorio/ktor/releases
 ktor = "3.6.2"
 # https://github.com/touchlab/Kermit/releases
-kermit = "2.2.0"
+kermit = "2.2.1"
 # https://github.com/MohamedRejeb/Calf/releases
 calf = "0.14.0"
 # https://developer.android.com/jetpack/androidx/releases/glance
