@@ -240,6 +240,7 @@
     <string name="color_tone_customized">我的调色板</string>
     <string name="color_tone_color_hex_code">Hex 色值</string>
     <string name="color_tone_applied_from_link">已应用主题色调，喜欢记得保存！</string>
+    <string name="color_tone_copy_to_custom_message">「%1$s」的颜色将会替换我的调色板中的颜色，确定要继续吗？</string>
 
     <!-- Currency Picker -->
     <string name="currency_picker_book_title">账本币种</string>

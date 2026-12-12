@@ -240,6 +240,7 @@
     <string name="color_tone_customized">내 팔레트</string>
     <string name="color_tone_color_hex_code">Hex 색상 코드</string>
     <string name="color_tone_applied_from_link">테마 색상이 적용되었습니다. 마음에 들면 저장하세요!</string>
+    <string name="color_tone_copy_to_custom_message">%1$s의 색상으로 내 팔레트의 색상을 대체합니다. 계속하시겠습니까?</string>
 
     <!-- Currency Picker -->
     <string name="currency_picker_book_title">가계부 통화</string>
