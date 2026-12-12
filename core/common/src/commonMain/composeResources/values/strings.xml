@@ -248,6 +248,7 @@
     <string name="color_tone_customized">My Palette</string>
     <string name="color_tone_color_hex_code">Hex Color Code</string>
     <string name="color_tone_applied_from_link">Theme colors applied. Save them if you like them!</string>
+    <string name="color_tone_copy_to_custom_message">The colors of %1$s will replace the colors in My Palette. Do you want to continue?</string>
 
     <!-- Currency Picker -->
     <string name="currency_picker_book_title">Book's Currency</string>

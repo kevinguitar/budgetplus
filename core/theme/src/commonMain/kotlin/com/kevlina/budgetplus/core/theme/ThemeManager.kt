@@ -154,6 +154,27 @@ class ThemeManager(
         }
     }
 
+    /**
+     * Copy the colors of a preset tone to the customized palette, so the user can edit them from there.
+     */
+    fun copyToCustomColors(presetTone: ColorTone) {
+        if (presetTone == ColorTone.Customized) {
+            Logger.e("ThemeManager: Attempting to copy the customized palette to itself.")
+            return
+        }
+
+        val newColors = getThemeColors(presetTone)
+        editedCustomColors = newColors
+        tracker.logEvent("color_tone_copied_to_custom", mapOf("tone" to presetTone.name))
+
+        // Same as picking a color: edit the applied palette, or write it directly when it isn't applied.
+        if (colorTone.value == ColorTone.Customized) {
+            hasEditedCustomTheme.value = currentCustomColors != newColors
+        } else {
+            appScope.launch { saveCustomColors(newColors) }
+        }
+    }
+
     fun generateCustomColorsLink(): String {
         val colorsLink = "${APP_DEEPLINK}/${NAV_COLORS_PATH}?hex=${editedCustomColors.encode()}"
         tracker.logEvent("color_tone_link_generated")

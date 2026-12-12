@@ -82,6 +82,10 @@ internal class ColorTonePickerViewModel(
         themeManager.onColorPicked(semantic, colorHexCode)
     }
 
+    fun copyToCustomColors(presetTone: ColorTone) {
+        themeManager.copyToCustomColors(presetTone)
+    }
+
     fun shareMyColors() {
         viewModelScope.launch {
             val colorsLink = themeManager.generateCustomColorsLink()

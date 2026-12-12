@@ -241,6 +241,7 @@
     <string name="color_tone_customized">我的調色盤</string>
     <string name="color_tone_color_hex_code">Hex 色碼</string>
     <string name="color_tone_applied_from_link">已套用主題色調，喜歡的話記得儲存！</string>
+    <string name="color_tone_copy_to_custom_message">「%1$s」的顏色將會取代我的調色盤中的顏色，確定要繼續嗎？</string>
 
     <!-- Currency Picker -->
     <string name="currency_picker_book_title">帳本貨幣</string>

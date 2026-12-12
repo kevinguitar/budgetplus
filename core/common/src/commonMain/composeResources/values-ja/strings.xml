@@ -240,6 +240,7 @@
     <string name="color_tone_customized">私のカラーパレット</string>
     <string name="color_tone_color_hex_code">Hex カラーコード</string>
     <string name="color_tone_applied_from_link">テーマカラーが適用されました、気に入ったら保存してください！</string>
+    <string name="color_tone_copy_to_custom_message">「%1$s」の色で私のカラーパレットの色を置き換えます。続けますか？</string>
 
     <!-- Currency Picker -->
     <string name="currency_picker_book_title">帳簿の通貨</string>
