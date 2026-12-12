@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -22,10 +23,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import budgetplus.core.common.generated.resources.Res
+import budgetplus.core.common.generated.resources.color_tone_copy_to_custom_message
 import budgetplus.core.common.generated.resources.color_tone_picker_title
+import budgetplus.core.common.generated.resources.cta_edit
 import budgetplus.core.common.generated.resources.cta_save
 import budgetplus.core.common.generated.resources.cta_share
 import budgetplus.core.common.generated.resources.ic_check
+import budgetplus.core.common.generated.resources.ic_edit
 import budgetplus.core.common.generated.resources.ic_share
 import budgetplus.core.common.generated.resources.unsaved_warning_message
 import com.kevlina.budgetplus.core.theme.ColorTone
@@ -46,6 +50,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import kotlin.math.abs
@@ -66,6 +71,9 @@ fun ColorTonePickerScreen(
     val isSaveEnabled by vm.isSaveEnabled.collectAsStateWithLifecycle()
 
     var isExitDialogShown by remember { mutableStateOf(false) }
+    // The preset tone whose colors the user is about to copy to the customized palette.
+    var copyingColorTone by remember { mutableStateOf<ColorTone?>(null) }
+    val coroutineScope = rememberCoroutineScope()
 
     val pagerState = rememberPagerState(
         initialPage = colorTones.indexOf(selectedColorTone).coerceAtLeast(0),
@@ -151,6 +159,12 @@ fun ColorTonePickerScreen(
                                 )
                             },
                         )
+                    } else {
+                        MenuAction(
+                            imageVector = vectorResource(Res.drawable.ic_edit),
+                            description = stringResource(Res.string.cta_edit),
+                            onClick = { copyingColorTone = selectedColorTone },
+                        )
                     }
 
                     MenuAction(
@@ -203,6 +217,23 @@ fun ColorTonePickerScreen(
                     isExitDialogShown = false
                 },
                 onDismiss = { isExitDialogShown = false }
+            )
+        }
+
+        copyingColorTone?.let { presetTone ->
+            ConfirmDialog(
+                message = stringResource(
+                    Res.string.color_tone_copy_to_custom_message,
+                    stringResource(presetTone.nameRes)
+                ),
+                onConfirm = {
+                    copyingColorTone = null
+                    vm.copyToCustomColors(presetTone)
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(colorTones.indexOf(ColorTone.Customized))
+                    }
+                },
+                onDismiss = { copyingColorTone = null }
             )
         }
     }
