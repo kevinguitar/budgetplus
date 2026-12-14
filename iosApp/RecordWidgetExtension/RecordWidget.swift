@@ -57,7 +57,8 @@ struct RecordWidget: Widget {
         }
         .configurationDisplayName("Record Widget")
         .description("Record your frequent items with a tap")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        // The widget gallery opens on the smallest family, so the half width widget is the default.
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
 }
@@ -68,7 +69,7 @@ struct RecordWidgetView: View {
 
     let entry: RecordWidgetEntry
 
-    /// iOS widgets can't scroll, so the medium widget shows fewer items.
+    /// iOS widgets can't scroll, so the small and medium widgets show fewer items.
     private var maxItems: Int { family == .systemLarge ? 5 : 3 }
 
     var body: some View {
@@ -85,7 +86,18 @@ struct RecordWidgetView: View {
     }
 
     private func content(config: RecordWidgetConfig) -> some View {
-        let items = Array(config.items.prefix(maxItems))
+        // The pills move to a 2nd row in the narrow widgets, so fewer items fit. Show as many whole
+        // items as fit, so the hidden count in the header stays right.
+        let counts = Array((1...max(min(maxItems, config.items.count), 1)).reversed())
+        return ViewThatFits(in: .vertical) {
+            ForEach(counts, id: \.self) { count in
+                itemList(config: config, count: count)
+            }
+        }
+    }
+
+    private func itemList(config: RecordWidgetConfig, count: Int) -> some View {
+        let items = Array(config.items.prefix(count))
         let hiddenCount = config.items.count - items.count
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -178,7 +190,7 @@ struct RecordWidgetView: View {
 
 private extension RecordWidgetConfig {
     /// The sample widget in the widget gallery, mirrors `Context.sampleRecordWidgetConfig()` on Android.
-    /// Enough items to fill the large widget, the medium widget shows the first 3.
+    /// Enough items to fill the large widget, the small and medium widgets show the first few.
     static var placeholder: RecordWidgetConfig {
         let food = String(localized: "Food")
         return RecordWidgetConfig(
