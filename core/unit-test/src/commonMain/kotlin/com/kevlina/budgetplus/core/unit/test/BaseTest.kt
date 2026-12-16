@@ -4,7 +4,6 @@ import androidx.compose.runtime.snapshots.ObserverHandle
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -35,7 +34,9 @@ abstract class BaseTest(
     @AfterTest
     fun tearDown() {
         if (useUnconfinedDispatcher) {
-            Dispatchers.resetMain()
+            // Not resetMain(): a ViewModel coroutine that is still leaving Dispatchers.Default
+            // would crash on the missing Main dispatcher, and fail the next test.
+            Dispatchers.setMain(Dispatchers.Unconfined)
         }
         if (observeComposeSnapshots) {
             observerHandle?.dispose()
