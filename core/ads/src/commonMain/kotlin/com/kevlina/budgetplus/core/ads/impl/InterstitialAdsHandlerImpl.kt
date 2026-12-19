@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -47,7 +48,7 @@ internal class InterstitialAdsHandlerImpl(
     private val historyKey = stringPreferencesKey("interstitialHistory")
 
     private val now: Instant get() = Clock.System.now()
-    private val timeZone: TimeZone get() = TimeZone.currentSystemDefault()
+    private val timeZone: TimeZone get() = TimeZoneContext.System.currentTimeZone()
 
     // Ads can't be requested before the user's consent is resolved.
     override val isEligible: StateFlow<Boolean> = combine(

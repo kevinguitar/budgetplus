@@ -19,6 +19,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -69,7 +70,7 @@ class RecordRepoImplTest : BaseTest(useUnconfinedDispatcher = true) {
 
     @Test
     fun `editRecord should keep the record's original time`() = runTest {
-        val localDateTime = (Clock.System.now() - 1.hours).toLocalDateTime(TimeZone.currentSystemDefault())
+        val localDateTime = (Clock.System.now() - 1.hours).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
         val timestamp = localDateTime.toInstant(TimeZone.UTC).epochSeconds
         val oldRecord = testRecord.copy(
             id = "old_record_id",
@@ -86,7 +87,7 @@ class RecordRepoImplTest : BaseTest(useUnconfinedDispatcher = true) {
         )
 
         assertEquals(1, recordDbClient.setRecords.size)
-        val (id, record) = recordDbClient.setRecords.first()
+        val [id, record] = recordDbClient.setRecords.first()
         assertEquals("old_record_id", id)
         assertEquals(newDate.toEpochDays(), record.date)
         assertEquals(LocalDateTime(newDate, localDateTime.time).toInstant(TimeZone.UTC).epochSeconds, record.timestamp)
@@ -97,7 +98,7 @@ class RecordRepoImplTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
-    fun `duplicateRecord should use the current user as author, and do not carry batch info`() =
+    fun `duplicateRecord should use the current user as author and do not carry batch info`() =
         runTest(testDispatcher) {
             createRepo().duplicateRecord(testRecord)
             runCurrent()
