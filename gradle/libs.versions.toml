@@ -43,7 +43,7 @@ ktor = "3.6.3"
 # https://github.com/touchlab/Kermit/releases
 kermit = "2.2.1"
 # https://github.com/MohamedRejeb/Calf/releases
-calf = "0.14.0"
+calf = "1.0.0"
 # https://developer.android.com/jetpack/androidx/releases/glance
 glance = "1.2.0"
 
