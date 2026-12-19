@@ -92,7 +92,7 @@ datastore = { module = "androidx.datastore:datastore", version.ref = "datastore"
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 espresso = "androidx.test.espresso:espresso-core:3.7.0"
 # https://github.com/facebook/facebook-android-sdk/blob/main/CHANGELOG.md
-facebook-core = "com.facebook.android:facebook-core:19.0.1"
+facebook-core = "com.facebook.android:facebook-core:19.1.0"
 firebase-analytics = { module = "dev.gitlive:firebase-analytics", version.ref = "firebase-kmp" }
 firebase-auth = { module = "dev.gitlive:firebase-auth", version.ref = "firebase-kmp" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
