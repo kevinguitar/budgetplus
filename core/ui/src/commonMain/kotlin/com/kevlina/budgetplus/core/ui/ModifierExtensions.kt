@@ -28,11 +28,9 @@ inline fun <T> Modifier.thenIfNotNull(value: T?, modifierProvider: (T) -> Modifi
 /**
  * A clickable modifier that provides a platform-adaptive tap feedback.
  *
- * On Android it shows the standard Material ripple (unchanged). On iOS it uses
- * Calf's `adaptiveClickable`, which replaces the ripple with the native iOS
- * scaling effect. When [onLongClick] is provided, the Android combined-click
- * behavior is used on both platforms (the native scale effect does not support
- * long-press).
+ * On Android it shows the standard Material ripple. On iOS it uses Calf's
+ * `adaptiveClickable`, which replaces the ripple with the native iOS scaling
+ * effect. Both platforms support [onLongClick].
  */
 expect fun Modifier.rippleClick(
     color: Color = Color.Unspecified,
