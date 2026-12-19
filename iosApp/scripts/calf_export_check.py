@@ -25,7 +25,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 
 # Result of `audit` on the calf-ui iosarm64 sources jar of this version.
-AUDITED_CALF_VERSION = "0.14.0"
+AUDITED_CALF_VERSION = "1.0.0"
 CALLBACK_PACKAGES = frozenset({"datepicker", "dialog", "fab", "navigation", "sheet", "timepicker"})
 
 CALF_PACKAGE = re.compile(r"\bcom\.mohamedrejeb\.calf\.ui\.([a-z0-9_]+)\b")
