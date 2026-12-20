@@ -82,6 +82,7 @@
 -dontwarn com.google.protobuf.TypeRegistry$Builder
 -dontwarn com.google.protobuf.TypeRegistry
 -dontwarn com.google.protobuf.UnknownFieldSet
+-dontwarn java.time.zone.ZoneRulesProvider
 -dontwarn org.apache.log4j.Level
 -dontwarn org.apache.log4j.Logger
 -dontwarn org.apache.log4j.Priority
