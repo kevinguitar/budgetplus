@@ -221,6 +221,7 @@ internal fun SettingsContent(
                         modifier = Modifier
                             .scale(0.8F)
                             .padding(end = 10.dp)
+                            .uiTestSwitch("settings_allow_members_edit")
                     )
                 },
                 onClick = { vm.setAllowMembersEdit(!allowMembersEdit) }
@@ -286,6 +287,7 @@ internal fun SettingsContent(
                     modifier = Modifier
                         .scale(0.8F)
                         .padding(end = 10.dp)
+                        .uiTestSwitch("settings_input_vibration")
                 )
             },
             onClick = vm.vibrator::toggleVibrateOnInput
@@ -308,6 +310,7 @@ internal fun SettingsContent(
                     modifier = Modifier
                         .scale(0.8F)
                         .padding(end = 10.dp)
+                        .uiTestSwitch("settings_speak_to_record_local_llm")
                 )
             },
             onClick = { vm.setUseLocalLlmForSpeakToRecord(!useLocalLlmForSpeakToRecord) }
@@ -535,4 +538,12 @@ internal fun SettingsContent(
             onDismiss = { isDeleteAccountConfirmationDialogShown = false }
         )
     }
+}
+
+/**
+ * Labels a settings switch for UI tests. On iOS the switch is its own accessibility element
+ * beside its row, not a child of it, so tests tap the switch by this label.
+ */
+private fun Modifier.uiTestSwitch(settingId: String): Modifier = thenIf(UiTestFlags.enabled) {
+    Modifier.semantics { contentDescription = "${settingId}_switch" }
 }
