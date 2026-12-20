@@ -916,7 +916,7 @@
 			repositoryURL = "https://github.com/googleads/googleads-mobile-ios-mediation-meta.git";
 			requirement = {
 				kind = exactVersion;
-				version = 6.22.100;
+				version = 6.22.101;
 			};
 		};
 		0A3F61752F3DDC18008A7161 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
