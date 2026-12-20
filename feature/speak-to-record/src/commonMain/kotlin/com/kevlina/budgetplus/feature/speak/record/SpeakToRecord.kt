@@ -15,4 +15,8 @@ interface SpeakToRecord {
 class RecordActor(
     val statusFlow: Flow<SpeakToRecordStatus>,
     val stopRecording: () -> Unit,
+    /**
+     * Gives up the recording without a result, e.g. when the recognition takes too long.
+     */
+    val cancelRecording: () -> Unit = {},
 )

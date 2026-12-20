@@ -35,6 +35,11 @@
     <string name="record_speech_recognition_format">内容と金額を話してください</string>
     <string name="record_speech_recognition_not_supported">このデバイスは音声機能に対応していません。</string>
     <string name="record_speech_recognition_no_result">認識できませんでした。もう一度お話しください。</string>
+    <string name="record_speech_recognition_network_error">音声認識に接続できませんでした。通信環境を確認して、もう一度お試しください。</string>
+    <string name="record_speech_recognition_busy">音声認識が混み合っています。しばらくしてからもう一度お試しください。</string>
+    <string name="record_speech_recognition_language_not_supported">このデバイスの音声認識は現在の言語に対応していません。</string>
+    <string name="record_speech_recognition_mic_unavailable">マイクを使用できません。他のアプリで使用中の可能性があります。</string>
+    <string name="record_speech_recognition_failed">音声機能でエラーが発生しました。もう一度お試しください。</string>
     <string name="record_freeze_book_title">解約は残念です。\n引き続き記帳する帳簿を1つお選びください。</string>
     <string name="record_freeze_book_description">ご安心ください！これまでのデータはすべて残ります。</string>
     <string name="record_currency_exchange">通貨換算</string>
@@ -301,6 +306,7 @@
     <string name="notification_permission_hint">もし、気が変わったら、設定で通知の権限を有効にしてください</string>
     <string name="write_storage_permission_hint">もし、気が変わったら、設定でストレージの権限を有効にしてください</string>
     <string name="microphone_permission_hint">もし、気が変わったら、設定でマイクの権限を有効にしてください</string>
+    <string name="speech_recognition_permission_hint">音声機能を使うには、設定で Budget+ の音声認識をオンにしてください</string>
     <string name="app_update_downloaded">ミニマリストな帳簿を更新できます！</string>
     <string name="unsaved_warning_message">未保存の変更があります、終了しますか？</string>
 </resources>

@@ -5,9 +5,16 @@ import androidx.lifecycle.viewModelScope
 import budgetplus.core.common.generated.resources.Res
 import budgetplus.core.common.generated.resources.cta_open_settings
 import budgetplus.core.common.generated.resources.microphone_permission_hint
+import budgetplus.core.common.generated.resources.record_speech_recognition_busy
+import budgetplus.core.common.generated.resources.record_speech_recognition_failed
+import budgetplus.core.common.generated.resources.record_speech_recognition_language_not_supported
+import budgetplus.core.common.generated.resources.record_speech_recognition_mic_unavailable
+import budgetplus.core.common.generated.resources.record_speech_recognition_network_error
 import budgetplus.core.common.generated.resources.record_speech_recognition_no_result
 import budgetplus.core.common.generated.resources.record_speech_recognition_not_supported
+import budgetplus.core.common.generated.resources.speech_recognition_permission_hint
 import com.kevlina.budgetplus.core.common.EventFlow
+import com.kevlina.budgetplus.core.common.Logger
 import com.kevlina.budgetplus.core.common.MutableEventFlow
 import com.kevlina.budgetplus.core.common.OpenAppSettingsAction
 import com.kevlina.budgetplus.core.common.RecordType
@@ -16,15 +23,16 @@ import com.kevlina.budgetplus.core.common.sendEvent
 import com.kevlina.budgetplus.core.ui.bubble.BubbleDest
 import com.kevlina.budgetplus.core.ui.bubble.BubbleRepo
 import com.kevlina.budgetplus.feature.speak.record.impl.SpeakResultParser
+import com.kevlina.budgetplus.feature.speak.record.impl.SpeakToRecordException
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -32,7 +40,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -53,7 +64,7 @@ class SpeakToRecordViewModel(
 
     // Shared, so the transcript is parsed once for all the collectors.
     private val recordStatusFlow: SharedFlow<SpeakToRecordStatus> = recordActorFlow
-        .flatMapLatest { it?.statusFlow ?: emptyFlow() }
+        .flatMapLatest { it?.statusesUntilDone() ?: emptyFlow() }
         .transform { status ->
             emit(status)
             if (status is SpeakToRecordStatus.Transcribed) {
@@ -66,13 +77,8 @@ class SpeakToRecordViewModel(
         .flatMapLatest {
             when (it) {
                 SpeakToRecordStatus.ReadyToSpeak -> flowOf(true)
-                SpeakToRecordStatus.Recognizing -> flow {
-                    emit(true)
-                    // Give recognition a small timeout, if for some reason the speech recognition stuck,
-                    // user will be able to retry without seeing an infinite loader.
-                    delay(1.seconds)
-                    emit(false)
-                }
+                // The recognition has its own timeout.
+                SpeakToRecordStatus.Recognizing -> flowOf(true)
 
                 // The parsing has its own timeout.
                 is SpeakToRecordStatus.Transcribed -> flowOf(true)
@@ -116,14 +122,40 @@ class SpeakToRecordViewModel(
     }
 
     fun showRecordPermissionHint() {
-        viewModelScope.launch {
-            snackbarSender.send(
-                message = Res.string.microphone_permission_hint,
-                actionLabel = Res.string.cta_open_settings,
-                action = openAppSettingsAction
-            )
-        }
+        viewModelScope.launch { sendPermissionHint(Res.string.microphone_permission_hint) }
     }
+
+    private suspend fun sendPermissionHint(message: StringResource) {
+        snackbarSender.send(
+            message = message,
+            actionLabel = Res.string.cta_open_settings,
+            action = openAppSettingsAction
+        )
+    }
+
+    /**
+     * The statuses of one recording, until its result. The recognizer may never answer, e.g. the
+     * iOS speech service gets stuck sometimes, so the recording is cancelled with an error when
+     * there's no result for a while after the user stops speaking.
+     */
+    private fun RecordActor.statusesUntilDone(): Flow<SpeakToRecordStatus> = statusFlow
+        .transformLatest { status ->
+            emit(status)
+            if (status == SpeakToRecordStatus.Recognizing) {
+                delay(recognitionTimeout)
+                Logger.e(
+                    SpeakToRecordException("Recognition timeout"),
+                    "SpeechRecognizer: No result in $recognitionTimeout"
+                )
+                cancelRecording()
+                emit(SpeakToRecordStatus.Error(SpeakToRecordError.Unknown))
+            }
+        }
+        // Anything after the result, e.g. a late callback of a cancelled recognizer, is ignored.
+        .transformWhile { status ->
+            emit(status)
+            status == SpeakToRecordStatus.ReadyToSpeak || status == SpeakToRecordStatus.Recognizing
+        }
 
     private suspend fun handleStatus(status: SpeakToRecordStatus) {
         when (status) {
@@ -136,7 +168,27 @@ class SpeakToRecordViewModel(
             is SpeakToRecordStatus.Transcribed,
                 -> Unit
 
-            is SpeakToRecordStatus.Error -> snackbarSender.send(status.message)
+            is SpeakToRecordStatus.Error -> when (status.reason) {
+                SpeakToRecordError.MicrophonePermissionDenied -> {
+                    sendPermissionHint(Res.string.microphone_permission_hint)
+                }
+
+                SpeakToRecordError.SpeechRecognitionPermissionDenied -> {
+                    sendPermissionHint(Res.string.speech_recognition_permission_hint)
+                }
+
+                SpeakToRecordError.Network -> snackbarSender.send(Res.string.record_speech_recognition_network_error)
+                SpeakToRecordError.Busy -> snackbarSender.send(Res.string.record_speech_recognition_busy)
+                SpeakToRecordError.LanguageNotSupported -> {
+                    snackbarSender.send(Res.string.record_speech_recognition_language_not_supported)
+                }
+
+                SpeakToRecordError.MicrophoneUnavailable -> {
+                    snackbarSender.send(Res.string.record_speech_recognition_mic_unavailable)
+                }
+
+                SpeakToRecordError.Unknown -> snackbarSender.send(Res.string.record_speech_recognition_failed)
+            }
 
             SpeakToRecordStatus.NoResult -> {
                 snackbarSender.send(Res.string.record_speech_recognition_no_result)
@@ -148,3 +200,6 @@ class SpeakToRecordViewModel(
         }
     }
 }
+
+// The result usually comes within a second after the user stops speaking.
+private val recognitionTimeout = 5.seconds

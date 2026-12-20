@@ -35,6 +35,11 @@
     <string name="record_speech_recognition_format">Say the note and amount</string>
     <string name="record_speech_recognition_not_supported">Voice recording is not supported on this device</string>
     <string name="record_speech_recognition_no_result">Couldn't recognize that. Please try again</string>
+    <string name="record_speech_recognition_network_error">Couldn't connect to speech recognition. Check your connection and try again</string>
+    <string name="record_speech_recognition_busy">Speech recognition is busy. Please try again in a moment</string>
+    <string name="record_speech_recognition_language_not_supported">Voice recording doesn't support this language on your device</string>
+    <string name="record_speech_recognition_mic_unavailable">The microphone is unavailable. It may be in use by another app</string>
+    <string name="record_speech_recognition_failed">Voice recording failed. Please try again</string>
     <string name="record_freeze_book_title">Sorry to see you cancel your subscription\nPlease choose one book to continue recording</string>
     <string name="record_freeze_book_description">Don't worry! All your data will be preserved</string>
     <string name="record_currency_exchange">Currency Converter</string>
@@ -309,6 +314,7 @@
     <string name="notification_permission_hint">Turn on the notification permission in the settings if you change your mind</string>
     <string name="write_storage_permission_hint">Turn on the storage permission in the settings if you change your mind</string>
     <string name="microphone_permission_hint">Turn on the microphone permission in the settings if you change your mind</string>
+    <string name="speech_recognition_permission_hint">Turn on Speech Recognition for Budget+ in Settings to use voice recording</string>
     <string name="app_update_downloaded">The Budget+ update is ready!</string>
     <string name="unsaved_warning_message">Do you want to leave without saving the changes?</string>
 </resources>
