@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +42,7 @@ import com.kevlina.budgetplus.core.theme.LocalAppColors
 import com.kevlina.budgetplus.core.ui.AppDialog
 import com.kevlina.budgetplus.core.ui.Button
 import com.kevlina.budgetplus.core.ui.DatePickerDialog
-import com.kevlina.budgetplus.core.ui.FocusRequestDelay
+import com.kevlina.budgetplus.core.ui.FocusWhenWindowFocused
 import com.kevlina.budgetplus.core.ui.FontSize
 import com.kevlina.budgetplus.core.ui.InputDialog
 import com.kevlina.budgetplus.core.ui.SingleDatePicker
@@ -54,7 +53,6 @@ import com.kevlina.budgetplus.feature.category.pills.CategoriesGrid
 import com.kevlina.budgetplus.feature.category.pills.CategoryCard
 import com.kevlina.budgetplus.feature.category.pills.toState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -111,6 +109,7 @@ fun EditRecordDialog(
     when (dialogState) {
         EditRecordDialogState.ShowRecord -> {
             AppDialog(onDismissRequest = onDismiss) {
+                FocusWhenWindowFocused(nameFocus)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -243,11 +242,6 @@ fun EditRecordDialog(
                 }
             )
         }
-    }
-
-    LaunchedEffect(Unit) {
-        delay(FocusRequestDelay)
-        nameFocus.requestFocus()
     }
 }
 

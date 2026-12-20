@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -24,10 +23,9 @@ import com.kevlina.budgetplus.core.ui.AppDialog
 import com.kevlina.budgetplus.core.ui.AppTheme
 import com.kevlina.budgetplus.core.ui.Button
 import com.kevlina.budgetplus.core.ui.ButtonRow
-import com.kevlina.budgetplus.core.ui.FocusRequestDelay
+import com.kevlina.budgetplus.core.ui.FocusWhenWindowFocused
 import com.kevlina.budgetplus.core.ui.Text
 import com.kevlina.budgetplus.core.ui.TextField
-import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,6 +44,7 @@ fun EditCategoryDialog(
     val focusRequester = remember { FocusRequester() }
 
     AppDialog(onDismissRequest = onDismiss) {
+        FocusWhenWindowFocused(focusRequester)
 
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
@@ -94,11 +93,6 @@ fun EditCategoryDialog(
                 }
             }
         }
-    }
-
-    LaunchedEffect(Unit) {
-        delay(FocusRequestDelay)
-        focusRequester.requestFocus()
     }
 }
 
