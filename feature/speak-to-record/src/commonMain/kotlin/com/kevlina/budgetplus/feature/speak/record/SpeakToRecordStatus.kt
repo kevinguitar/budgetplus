@@ -18,7 +18,7 @@ sealed interface SpeakToRecordStatus {
 
     data object NoResult : SpeakToRecordStatus
 
-    data class Error(val message: String) : SpeakToRecordStatus
+    data class Error(val reason: SpeakToRecordError) : SpeakToRecordStatus
 
     data class Success(
         val name: String,
@@ -35,4 +35,18 @@ sealed interface SpeakToRecordStatus {
             return if (text.isNullOrBlank()) NoResult else Transcribed(text)
         }
     }
+}
+
+/**
+ * Why the speech recognition failed. Each platform maps its own error codes to these, so the
+ * messages are localized in one place.
+ */
+enum class SpeakToRecordError {
+    Network,
+    Busy,
+    LanguageNotSupported,
+    MicrophoneUnavailable,
+    MicrophonePermissionDenied,
+    SpeechRecognitionPermissionDenied,
+    Unknown,
 }

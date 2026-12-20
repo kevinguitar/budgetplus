@@ -1,5 +1,5 @@
 {
-  "originHash" : "5687bafd62d658c3715ae7ab04488cf6c2718dd457b1b626c3af785d6714793b",
+  "originHash" : "580994c9d452469d788973c15f337639a512205b15f844b6021e17f75abbc91c",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/facebook/facebook-ios-sdk",
       "state" : {
-        "revision" : "8c90832bf2302d9ecd0d23cb63b81f1fb9a36497",
-        "version" : "18.0.3"
+        "revision" : "204602c3512e1e96876f955868010e598af542eb",
+        "version" : "19.1.0"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/googleads/googleads-mobile-ios-mediation-meta.git",
       "state" : {
-        "revision" : "1b27e078d5bbce9ee28ab102af6a113b2e95942d",
-        "version" : "6.22.100"
+        "revision" : "7ca1a0d560dfe4128009f8766e9205e095692813",
+        "version" : "6.22.101"
       }
     },
     {

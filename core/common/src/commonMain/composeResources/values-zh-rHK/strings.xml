@@ -36,6 +36,11 @@
     <string name="record_speech_recognition_format">請說出備註和金額</string>
     <string name="record_speech_recognition_not_supported">此裝置不支援語音功能</string>
     <string name="record_speech_recognition_no_result">未能辨識，請再說一次</string>
+    <string name="record_speech_recognition_network_error">未能連接語音辨識服務，請檢查網絡連線後再試</string>
+    <string name="record_speech_recognition_busy">語音辨識繁忙，請稍後再試</string>
+    <string name="record_speech_recognition_language_not_supported">此裝置的語音辨識不支援目前的語言</string>
+    <string name="record_speech_recognition_mic_unavailable">麥克風暫時未能使用，可能正被其他 App 使用</string>
+    <string name="record_speech_recognition_failed">語音功能出錯，請再試一次</string>
     <string name="record_freeze_book_title">很遺憾你已取消訂閱\n請選擇一個帳本繼續記帳</string>
     <string name="record_freeze_book_description">不用擔心！你所有帳本的資料都會保留</string>
     <string name="record_currency_exchange">匯率換算</string>
@@ -302,6 +307,7 @@
     <string name="notification_permission_hint">如改變主意，可在設定中開啟通知權限</string>
     <string name="write_storage_permission_hint">如改變主意，可在設定中開啟儲存空間權限</string>
     <string name="microphone_permission_hint">如改變主意，可在設定中開啟麥克風權限</string>
+    <string name="speech_recognition_permission_hint">請在設定中為 Budget+ 開啟語音辨識權限，以使用語音功能</string>
     <string name="app_update_downloaded">極簡記帳已準備好更新！</string>
     <string name="unsaved_warning_message">尚有未儲存的變更，確定要離開嗎？</string>
 </resources>

@@ -2,6 +2,8 @@ package com.kevlina.budgetplus.feature.speak.record.impl
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -9,6 +11,7 @@ import com.kevlina.budgetplus.core.common.Logger
 import com.kevlina.budgetplus.core.common.Tracker
 import com.kevlina.budgetplus.feature.speak.record.RecordActor
 import com.kevlina.budgetplus.feature.speak.record.SpeakToRecord
+import com.kevlina.budgetplus.feature.speak.record.SpeakToRecordError
 import com.kevlina.budgetplus.feature.speak.record.SpeakToRecordStatus
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -57,7 +60,15 @@ internal class SpeakToRecordImpl(
                 recognizer.destroy()
 
                 Logger.e(SpeakToRecordException("Error $code"), "SpeechRecognizer Error $code")
-                val status = SpeakToRecordStatus.fromErrorCode(code)
+                val status = SpeakToRecordStatus.fromErrorCode(code).let {
+                    // Without the language downloaded for offline use, the recognizer needs the
+                    // server, and reports the language as unavailable when it's offline.
+                    if (it.isLanguageError && !context.isOnline()) {
+                        SpeakToRecordStatus.Error(SpeakToRecordError.Network)
+                    } else {
+                        it
+                    }
+                }
                 statusFlow.tryEmit(status)
 
                 if (status is SpeakToRecordStatus.Error) {
@@ -88,21 +99,50 @@ internal class SpeakToRecordImpl(
             stopRecording = {
                 statusFlow.tryEmit(SpeakToRecordStatus.Recognizing)
                 recognizer.stopListening()
+            },
+            cancelRecording = {
+                recognizer.cancel()
+                recognizer.destroy()
             }
         )
     }
 }
 
 private fun SpeakToRecordStatus.Companion.fromErrorCode(code: Int): SpeakToRecordStatus {
-    val message = when (code) {
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout error"
-        SpeechRecognizer.ERROR_NETWORK -> "Network error"
-        SpeechRecognizer.ERROR_CLIENT -> "Client error"
-        SpeechRecognizer.ERROR_NO_MATCH -> return SpeakToRecordStatus.NoResult
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer busy"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Insufficient permissions"
-        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "The requested language is not supported"
-        else -> "Unknown error"
+    val reason = when (code) {
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+        SpeechRecognizer.ERROR_NETWORK,
+        SpeechRecognizer.ERROR_SERVER,
+        SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
+            -> SpeakToRecordError.Network
+
+        SpeechRecognizer.ERROR_AUDIO -> SpeakToRecordError.MicrophoneUnavailable
+
+        // The user said nothing, or nothing which could be recognized.
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+        SpeechRecognizer.ERROR_NO_MATCH,
+            -> return SpeakToRecordStatus.NoResult
+
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+        SpeechRecognizer.ERROR_TOO_MANY_REQUESTS,
+            -> SpeakToRecordError.Busy
+
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> SpeakToRecordError.MicrophonePermissionDenied
+
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+            -> SpeakToRecordError.LanguageNotSupported
+
+        else -> SpeakToRecordError.Unknown
     }
-    return SpeakToRecordStatus.Error(message)
+    return SpeakToRecordStatus.Error(reason)
+}
+
+private val SpeakToRecordStatus.isLanguageError: Boolean
+    get() = this is SpeakToRecordStatus.Error && reason == SpeakToRecordError.LanguageNotSupported
+
+private fun Context.isOnline(): Boolean {
+    val connectivityManager = getSystemService(ConnectivityManager::class.java) ?: return true
+    val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+    return capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 }
