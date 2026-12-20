@@ -230,8 +230,8 @@ Prefer existing setup, navigation, record, picker, and cleanup subflows over cop
 - Use Enter or a neutral label tap to dismiss keyboards. Dismiss persistent
   snackbars before tapping controls they could cover.
 - Wait for actionable controls, not just screen titles: category-editor Add animates
-  in; currency changes have a commit snackbar; iOS settings switches need the native
-  switch inside the state-bearing row.
+  in; currency changes have a commit snackbar. iOS settings switches sit beside their
+  state-bearing row, not inside it: tap the switch by its `<id>_switch` label.
 - Use `ensure-all-records-mode.yml` before record-list operations and the color-tone
   helpers to reveal/advance the carousel and restore Milk Tea through real saves.
 - Tap the calculator's `0` key with `below: "AC"`: the read-only price field also

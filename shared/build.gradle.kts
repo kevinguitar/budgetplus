@@ -26,7 +26,7 @@ kotlin {
             // The export only matters for Calf components whose Kotlin objects receive UIKit
             // callbacks (@ObjCAction targets or delegate protocols). Without it they crash in
             // Release with "unrecognized selector sent to instance" (Calf #189, #330). In Calf
-            // 0.14.0 that is every component in the datepicker, dialog, fab, navigation, sheet
+            // 1.0.0 that is every component in the datepicker, dialog, fab, navigation, sheet
             // and timepicker packages. The ones we use (switches, buttons, dropdown, progress
             // indicator, adaptiveClickable, UIKitImage) don't need it.
             //
