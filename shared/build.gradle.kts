@@ -50,10 +50,11 @@ kotlin {
     swiftPMDependencies {
         iosMinimumDeploymentTarget.set("16.6")
         // GitLive already provides Firebase cinterops. Only import our own native APIs.
+        // Keep firebase-ios-sdk within the range GitLive's SwiftPM metadata requires (3.0.0: >= 13.1.1).
         discoverClangModulesImplicitly.set(false)
         swiftPackage(
             url = url("https://github.com/firebase/firebase-ios-sdk.git"),
-            version = exact("12.19.3"),
+            version = exact("13.3.0"),
             products = listOf(
                 "FirebaseAnalytics",
                 "FirebaseAuth",
