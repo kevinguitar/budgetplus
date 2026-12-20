@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,13 +35,12 @@ import com.kevlina.budgetplus.core.ui.AppTheme
 import com.kevlina.budgetplus.core.ui.Button
 import com.kevlina.budgetplus.core.ui.DropdownItemModel
 import com.kevlina.budgetplus.core.ui.DropdownMenu
-import com.kevlina.budgetplus.core.ui.FocusRequestDelay
+import com.kevlina.budgetplus.core.ui.FocusWhenWindowFocused
 import com.kevlina.budgetplus.core.ui.FontSize
 import com.kevlina.budgetplus.core.ui.Icon
 import com.kevlina.budgetplus.core.ui.Text
 import com.kevlina.budgetplus.core.ui.TextField
 import com.kevlina.budgetplus.core.ui.rippleClick
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -61,6 +59,7 @@ internal fun CreateBookDialog(
     var isCopyFromDropdownShown by remember { mutableStateOf(false) }
 
     AppDialog(onDismissRequest = onDismiss) {
+        FocusWhenWindowFocused(focusRequester)
 
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -154,11 +153,6 @@ internal fun CreateBookDialog(
                 )
             }
         }
-    }
-
-    LaunchedEffect(Unit) {
-        delay(FocusRequestDelay)
-        focusRequester.requestFocus()
     }
 }
 
