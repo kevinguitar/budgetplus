@@ -61,7 +61,11 @@ class BookActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        viewModel.handleDeeplink(intent.dataString)
+        // A restored activity gets the intent that first started it, its link was handled back then. Opening it
+        // again would stack the screen twice when a new link arrives with onNewIntent.
+        if (savedInstanceState == null) {
+            viewModel.handleDeeplink(intent.dataString)
+        }
 
         val destination = when {
             authManager.userState.value == null -> BookDest.Auth()
