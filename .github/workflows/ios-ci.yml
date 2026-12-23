@@ -5,7 +5,10 @@ on:
 
 jobs:
   build:
-    runs-on: xcode-27
+    # Temporarily on macos-26 (Xcode 26): since 2026-12-22 no hosted runner picks up
+    # xcode-27 jobs, they are cancelled after 15 minutes. When moving back, also
+    # restore the ddata-v4 cache key, which holds the Xcode 27 DerivedData.
+    runs-on: macos-26
     timeout-minutes: 90
 
     steps:
@@ -71,9 +74,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ./build
-          key: ${{ runner.os }}-ddata-v4-${{ steps.xcode-cache-keys.outputs.derived-data }}
+          key: ${{ runner.os }}-ddata-v5-${{ steps.xcode-cache-keys.outputs.derived-data }}
           restore-keys: |
-            ${{ runner.os }}-ddata-v4-
+            ${{ runner.os }}-ddata-v5-
 
       - name: Build iOS UI test app (simulator)
         env:

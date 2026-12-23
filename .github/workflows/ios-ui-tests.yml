@@ -11,7 +11,7 @@ jobs:
     # Temporarily on macos-26 (iOS 26 simulators): on xcode-27 image 20261216.0451 a
     # booted simulator pins the runner until it times out or loses the runner. Move
     # back to xcode-27 once https://github.com/actions/runner-images/issues/15553 is
-    # fixed. The app targets iOS 16.6, so the Xcode 27 build installs here unchanged.
+    # fixed. The app targets iOS 16.6, so an Xcode 27 build installs here unchanged.
     runs-on: macos-26
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
