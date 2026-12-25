@@ -200,10 +200,10 @@
     <string name="settings_rename_book_success">账本名称已更改为%1$s</string>
     <string name="settings_edit_book_currency">编辑账本币种</string>
     <string name="settings_edit_preferred_currency">编辑首选币种</string>
-    <string name="settings_edit_preferred_currency_desc">即时换算显示汇率，且后续新增账本时将默认沿用此币种设置</string>
+    <string name="settings_edit_preferred_currency_desc">即时换算显示汇率，且后续新增账本时将默认沿用此币种设置。</string>
     <string name="settings_view_members">查看成员</string>
     <string name="settings_allow_members_edit">允许成员编辑</string>
-    <string name="settings_allow_members_edit_desc">让成员编辑账本名称、类别、币种及所有账目</string>
+    <string name="settings_allow_members_edit_desc">让成员编辑账本名称、类别、币种及所有账目。</string>
     <string name="settings_logout">退出登录</string>
     <string name="settings_delete_book">删除账本</string>
     <string name="settings_leave_book">离开账本</string>
