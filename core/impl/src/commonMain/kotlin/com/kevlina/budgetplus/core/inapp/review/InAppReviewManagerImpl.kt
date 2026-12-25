@@ -1,6 +1,5 @@
 package com.kevlina.budgetplus.core.inapp.review
 
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.kevlina.budgetplus.core.common.AppCoroutineScope
 import com.kevlina.budgetplus.core.common.Logger
@@ -9,6 +8,7 @@ import com.kevlina.budgetplus.core.common.Tracker
 import com.kevlina.budgetplus.core.common.now
 import com.kevlina.budgetplus.core.data.local.Preference
 import com.kevlina.budgetplus.core.inapp.review.InAppReviewManagerImpl.Companion.INSTALL_DAYS_MIN
+import com.kevlina.budgetplus.core.inapp.review.InAppReviewManagerImpl.Companion.REQUEST_INTERVAL_DAYS
 import com.kevlina.budgetplus.inapp.review.InAppReviewManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -22,10 +22,9 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
- *  This implementation controls whether we should launch the review flow or not, depends on a
- *  few conditions. We only request the review when the user uses the app for more than
- *  [INSTALL_DAYS_MIN] days, and will only request the review once per app installation, also,
- *  if the user rejected, we'll never prompt the review flow again for them.
+ *  Controls when to ask the user for a review. We only ask after the user has used the app for more
+ *  than [INSTALL_DAYS_MIN] days. Once they answer, whether they accept or reject, we won't ask again
+ *  for [REQUEST_INTERVAL_DAYS] days.
  */
 @ContributesBinding(AppScope::class)
 internal class InAppReviewManagerImpl(
@@ -36,13 +35,10 @@ internal class InAppReviewManagerImpl(
     @AppCoroutineScope private val appScope: CoroutineScope,
 ) : InAppReviewManager {
 
-    private val now get() = LocalDateTime.now()
+    private val now get() = LocalDateTime.now().toInstant(TimeZone.UTC)
 
-    internal val hasRejectedBeforeKey = booleanPreferencesKey("hasRejectedBefore")
-    private var hasRejectedBefore = preference.of(hasRejectedBeforeKey)
-
-    internal val hasRequestedBeforeKey = booleanPreferencesKey("hasRequestedBefore")
-    private var hasRequestedBefore = preference.of(hasRequestedBeforeKey)
+    internal val lastRequestedDatetimeKey = longPreferencesKey("lastReviewRequestedDatetime")
+    private val lastRequestedDatetime = preference.of(lastRequestedDatetimeKey)
 
     internal val firstInitDatetimeKey = longPreferencesKey("firstInitDatetime")
     private val firstInitDatetime = preference.of(firstInitDatetimeKey)
@@ -50,30 +46,32 @@ internal class InAppReviewManagerImpl(
     init {
         appScope.launch {
             if (firstInitDatetime.first() == null) {
-                val nowSeconds = now.toInstant(TimeZone.UTC).epochSeconds
-                preference.update(firstInitDatetimeKey, nowSeconds)
+                preference.update(firstInitDatetimeKey, now.epochSeconds)
             }
         }
     }
 
     override suspend fun isEligibleForReview(): Boolean {
-        if (hasRejectedBefore.first() == true || hasRequestedBefore.first() == true) {
+        val initDatetime = Instant.fromEpochSeconds(firstInitDatetime.first() ?: 0)
+        if (now - initDatetime <= INSTALL_DAYS_MIN.days) return false
+
+        val lastRequested = lastRequestedDatetime.first()
+        if (lastRequested != null &&
+            now - Instant.fromEpochSeconds(lastRequested) < REQUEST_INTERVAL_DAYS.days
+        ) {
             return false
         }
 
-        val initDateTime = Instant.fromEpochSeconds(firstInitDatetime.first() ?: 0)
-        val eligible = initDateTime.plus(INSTALL_DAYS_MIN.days) < now.toInstant(TimeZone.UTC)
-        if (eligible) {
-            tracker.logEvent("inapp_review_requested")
-        }
-        return eligible
+        tracker.logEvent("inapp_review_requested")
+        return true
     }
 
     override suspend fun launchReviewFlow() {
         try {
-            inAppReviewLauncher.launchReviewFlow()
-            tracker.logEvent("inapp_review_accepted")
-            preference.update(hasRequestedBeforeKey, true)
+            if (inAppReviewLauncher.launchReviewFlow()) {
+                tracker.logEvent("inapp_review_accepted")
+                updateLastRequestedDatetime()
+            }
         } catch (e: Exception) {
             snackbarSender.sendError(e)
             Logger.e(e, "Failed to launch the review flow")
@@ -82,10 +80,21 @@ internal class InAppReviewManagerImpl(
 
     override fun rejectReviewing() {
         tracker.logEvent("inapp_review_rejected")
-        appScope.launch { preference.update(hasRejectedBeforeKey, true) }
+        appScope.launch { updateLastRequestedDatetime() }
+    }
+
+    private suspend fun updateLastRequestedDatetime() {
+        preference.update(lastRequestedDatetimeKey, now.epochSeconds)
     }
 
     companion object {
-        private const val INSTALL_DAYS_MIN: Long = 3L
+        private const val INSTALL_DAYS_MIN = 3
+
+        /**
+         *  The App Store shows the prompt at most 3 times within 365 days, so this is the shortest
+         *  interval that never exceeds it. Google Play doesn't publish its quota, but suggests that
+         *  asking more than once a month might not show the prompt.
+         */
+        private const val REQUEST_INTERVAL_DAYS = 122
     }
 }
