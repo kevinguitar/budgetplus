@@ -53,12 +53,15 @@ internal class AndroidMaterialYouColorsProvider(
  * `RecordWidgetPreview.android.kt`), mapped to the theme roles the same way as
  * `WidgetColors.fromTheme`, and tuned for the app. The app has no dark mode, so it uses the
  * light colors only.
+ *
+ * The primary color uses the more colorful accent1 at a lighter shade, so its brightness and
+ * saturation are in line with the preset tones in [ThemeColors].
  */
 @RequiresApi(Build.VERSION_CODES.S)
 private fun Context.materialYouColors() = ThemeColors(
     light = color(android.R.color.system_accent2_10),
     lightBg = color(android.R.color.system_neutral2_100),
-    primary = color(android.R.color.system_accent2_400),
+    primary = color(android.R.color.system_accent1_300),
     dark = color(android.R.color.system_neutral2_500),
 )
 
