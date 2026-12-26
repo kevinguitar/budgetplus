@@ -10,15 +10,13 @@ import platform.UIKit.UIWindowScene
 @ContributesBinding(AppScope::class)
 internal class InAppReviewLauncherImpl : InAppReviewLauncher {
 
-    override suspend fun launchReviewFlow() {
+    override suspend fun launchReviewFlow(): Boolean {
         val scene = UIApplication.sharedApplication.connectedScenes
             .mapNotNull { it as? UIWindowScene }
             .firstOrNull { it.activationState == UISceneActivationStateForegroundActive }
+            ?: return false
 
-        if (scene != null) {
-            SKStoreReviewController.requestReviewInScene(scene)
-        } else {
-            SKStoreReviewController.requestReview()
-        }
+        SKStoreReviewController.requestReviewInScene(scene)
+        return true
     }
 }

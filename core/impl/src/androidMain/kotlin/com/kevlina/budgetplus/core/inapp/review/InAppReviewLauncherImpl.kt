@@ -14,10 +14,11 @@ internal class InAppReviewLauncherImpl(
     private val context: Context,
 ) : InAppReviewLauncher {
 
-    override suspend fun launchReviewFlow() {
-        val activity = activityProvider.currentActivity ?: return
+    override suspend fun launchReviewFlow(): Boolean {
+        val activity = activityProvider.currentActivity ?: return false
         val reviewManager = ReviewManagerFactory.create(context)
         val reviewInfo = reviewManager.requestReview()
         reviewManager.launchReview(activity, reviewInfo)
+        return true
     }
 }
