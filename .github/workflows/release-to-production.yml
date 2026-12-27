@@ -1,0 +1,120 @@
+name: Release to Production
+
+# Manual only. Run this after a publish workflow has finished and the store has approved the build.
+# Android: promotes the current open testing (beta) release to production, without a rebuild.
+#          Run it again with a higher percentage to raise a staged rollout.
+# iOS:     releases the approved version that is in Pending Developer Release. Apple can't cancel this.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which store(s) to release on
+        type: choice
+        options: [android, ios, both]
+        default: android
+      android_rollout:
+        description: Percentage of Android users who get the release
+        type: choice
+        options: ['100', '50', '20', '10', '5', '1']
+        default: '100'
+      dry_run:
+        description: Check that the release would work, without releasing anything
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: ${{ inputs.target != 'ios' }}
+    runs-on: ubuntu-latest
+    # Shared with update-store-assets.yml: two Google Play edits at once invalidate each other.
+    concurrency:
+      group: upload-store-assets
+      cancel-in-progress: false
+    env:
+      PACKAGE_NAME: com.kevlina.budgetplus
+      FASTLANE_SKIP_UPDATE_CHECK: 'true'
+    steps:
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+
+      - name: Install Fastlane
+        run: gem install fastlane --no-document
+
+      - name: Write Google Play key
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          PLAY_KEY_PATH="$RUNNER_TEMP/play-service-account.json"
+          printf '%s' "$SERVICE_ACCOUNT_JSON" > "$PLAY_KEY_PATH"
+          echo "PLAY_KEY_PATH=$PLAY_KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Show the open testing release
+        run: |
+          fastlane run google_play_track_release_names \
+            package_name:"$PACKAGE_NAME" json_key:"$PLAY_KEY_PATH" track:beta
+
+      - name: Promote open testing to production
+        env:
+          ROLLOUT_PERCENT: ${{ inputs.android_rollout }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ROLLOUT=$(awk -v percent="$ROLLOUT_PERCENT" 'BEGIN { print percent / 100 }')
+          # The beta release keeps its name and release notes when it is promoted.
+          fastlane run upload_to_play_store \
+            package_name:"$PACKAGE_NAME" \
+            json_key:"$PLAY_KEY_PATH" \
+            track:beta \
+            track_promote_to:production \
+            rollout:"$ROLLOUT" \
+            validate_only:"$DRY_RUN" \
+            skip_upload_apk:true \
+            skip_upload_aab:true \
+            skip_upload_metadata:true \
+            skip_upload_changelogs:true \
+            skip_upload_images:true \
+            skip_upload_screenshots:true
+
+      - name: Clean up key
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/play-service-account.json"
+
+  ios:
+    if: ${{ inputs.target != 'android' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-ios-to-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Write App Store Connect key
+        env:
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+        run: |
+          umask 077
+          ASC_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s' "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          echo "ASC_KEY_PATH=$ASC_KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Release the approved version
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          python3 -u store-assets/release_ios_version.py "${args[@]}"
+
+      - name: Clean up key
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

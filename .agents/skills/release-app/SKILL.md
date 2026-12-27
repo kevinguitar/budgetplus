@@ -1,6 +1,6 @@
 ---
 name: release-app
-description: Use when the user wants to release, ship, or publish the Android and/or iOS app, or bump the app version for a release. Asks which platforms to release and the bump type (major, minor, or patch), updates the version, commits and pushes to origin/main, then creates a GitHub release (`<version>-android` / `<version>-ios`). Creating the release starts the store publish workflows.
+description: Use when the user wants to release, ship, or publish the Android and/or iOS app, or bump the app version for a release. Asks which platforms to release and the bump type (major, minor, or patch), updates the version, commits and pushes to origin/main, then creates a GitHub release (`<version>-android` / `<version>-ios`). Creating the release starts the store publish workflows. Also use when the user wants to promote the Android open testing build to production, raise a staged rollout, or release an approved iOS version.
 ---
 
 # Release App
@@ -10,6 +10,11 @@ create GitHub release(s)**. Creating a GitHub release also creates its tag, and
 the tag push starts the publish workflow automatically:
 - `<version>-android` → `.github/workflows/publish-android-app.yml`
 - `<version>-ios` → `.github/workflows/publish-ios-app.yml`
+
+These workflows stop short of production: Android goes to open testing, and iOS
+waits for a manual release after App Review. Going live is a separate, later
+step. If that's all the user asked for, skip to
+[Release to production](#release-to-production).
 
 Android and iOS have **separate version numbers** (for example, Android `3.9.1`
 and iOS `1.7.1`). Only bump the platforms you're releasing.
@@ -135,3 +140,28 @@ user:
 - Each platform's version change (old → new)
 - The release URL(s)
 - The publish run URL(s)
+
+## Release to production
+
+Only do this when the user asks for it. Never run it as part of steps 1–7,
+because the stores have to review the build first. It runs
+`.github/workflows/release-to-production.yml`:
+
+- **Android:** promotes the current open testing release to production, without
+  a rebuild. The rollout is 100% unless the user asks for a staged one (`50`,
+  `20`, `10`, `5`, or `1`). To raise a staged rollout, run it again with a higher
+  percentage, but only while open testing still has the same version.
+- **iOS:** releases the approved version that is in Pending Developer Release,
+  to all users. Apple can't cancel this.
+
+If the user didn't say which platform, ask. Then run:
+
+```sh
+gh workflow run release-to-production.yml -f target=<android|ios|both> -f android_rollout=100
+gh run list --workflow release-to-production.yml --limit 1
+```
+
+Add `-f dry_run=true` to check a release without making it live. Wait for the
+run to finish before you report the result, and include the version from the
+log. If it fails, read the log before you retry. An iOS failure usually means the
+version hasn't been approved yet.
