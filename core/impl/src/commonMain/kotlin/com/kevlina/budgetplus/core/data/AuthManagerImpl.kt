@@ -163,7 +163,6 @@ internal class AuthManagerImpl(
             val currentUser = storedUser?.takeIf { it.id == user.id }
             user.copy(
                 premium = currentUser?.premium,
-                // The account creation time from Firebase Auth, it's null only when Auth doesn't know it.
                 createdOn = user.createdOn ?: currentUser?.createdOn,
                 lastActiveOn = Clock.System.now().toEpochMilliseconds(),
                 fcmToken = currentUser?.fcmToken,
