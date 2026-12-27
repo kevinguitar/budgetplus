@@ -667,6 +667,81 @@ class AuthManagerImplTest {
         assertEquals(true, userDbClient.users["userB"]?.premium)
     }
 
+    /**
+     * Regression for new users ending up without createdOn: on Android, requesting the fcm token
+     * triggers FcmService.onRegistered, which calls updateFcmToken before updateUser fetches the
+     * remote user. It writes only the token, so it creates a document without createdOn and name,
+     * and updateUser used to take those missing fields from it.
+     */
+    @Test
+    fun `updateFcmToken while signing up keeps createdOn and name of the new user`() = runTest {
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        val tokenGate = CompletableDeferred<String?>()
+        val manager = createAuthManager(
+            authState = authState,
+            userDbClient = userDbClient,
+            fcmTokenRequester = object : FcmTokenRequester {
+                override suspend fun getToken(): String? = tokenGate.await()
+            },
+        )
+
+        // updateUser parks on the token request, before fetching the remote user.
+        authState.authStateFlow.emit(User(id = "new_user", name = "Alice", createdOn = 1000L))
+        testScheduler.advanceUntilIdle()
+
+        // FcmService.onRegistered creates the document with the token only.
+        manager.updateFcmToken("new_token")
+        testScheduler.advanceUntilIdle()
+        assertEquals(User(id = "new_user", fcmToken = "new_token"), userDbClient.users["new_user"])
+
+        // The request itself always returns null on Android.
+        tokenGate.complete(null)
+        testScheduler.advanceUntilIdle()
+
+        val dbUser = assertNotNull(userDbClient.users["new_user"])
+        assertEquals(1000L, dbUser.createdOn)
+        assertEquals("Alice", dbUser.name)
+        assertEquals("new_token", dbUser.fcmToken)
+        assertEquals(dbUser, manager.userState.value)
+    }
+
+    @Test
+    fun `remote user without createdOn is repaired with the account creation time`() = runTest {
+        val preference = FakePreference()
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        val brokenUser = User(id = "user1", name = "Alice", createdOn = null)
+        userDbClient.users["user1"] = brokenUser
+        preference.setUser(brokenUser)
+        val manager = createAuthManager(
+            preference = preference,
+            authState = authState,
+            userDbClient = userDbClient,
+        )
+
+        authState.authStateFlow.emit(User(id = "user1", name = "Alice", createdOn = 1000L))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1000L, userDbClient.users["user1"]?.createdOn)
+        assertEquals(1000L, manager.userState.value?.createdOn)
+    }
+
+    @Test
+    fun `account creation time takes precedence over the remote createdOn`() = runTest {
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        // The remote createdOn was overwritten with a later time.
+        userDbClient.users["user1"] = User(id = "user1", name = "Alice", createdOn = 2000L)
+        val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+
+        authState.authStateFlow.emit(User(id = "user1", name = "Alice", createdOn = 1000L))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1000L, userDbClient.users["user1"]?.createdOn)
+        assertEquals(1000L, manager.userState.value?.createdOn)
+    }
+
     // -- isPremium tests --
 
     @Test
@@ -692,7 +767,7 @@ class AuthManagerImplTest {
         authState: FakeAuthState = FakeAuthState(),
         tracker: FakeTracker = FakeTracker(),
         userDbClient: FakeUserDbClient = FakeUserDbClient(),
-        fcmTokenRequester: FakeFcmTokenRequester = FakeFcmTokenRequester(),
+        fcmTokenRequester: FcmTokenRequester = FakeFcmTokenRequester(),
         crashlyticsProvider: FakeCrashlyticsProvider = FakeCrashlyticsProvider(),
         cloudFunctionsCaller: FakeCloudFunctionsCaller = FakeCloudFunctionsCaller(),
         logoutNavigation: FakeLogoutNavigation = FakeLogoutNavigation(),
