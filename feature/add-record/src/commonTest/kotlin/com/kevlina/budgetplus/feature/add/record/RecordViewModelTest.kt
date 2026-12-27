@@ -29,9 +29,12 @@ import com.kevlina.budgetplus.core.data.fixtures.FakeCurrencyExchangeRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeLocalLlm
 import com.kevlina.budgetplus.core.data.fixtures.FakePreference
 import com.kevlina.budgetplus.core.data.fixtures.FakeRecordRepo
+import com.kevlina.budgetplus.core.data.fixtures.FakeUserRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeVibratorManager
 import com.kevlina.budgetplus.core.data.remote.Book
 import com.kevlina.budgetplus.core.data.remote.Record
+import com.kevlina.budgetplus.core.data.remote.User
+import com.kevlina.budgetplus.core.data.remote.toAuthor
 import com.kevlina.budgetplus.core.settings.api.CalculatorSettings
 import com.kevlina.budgetplus.core.settings.api.SpeakToRecordSettings
 import com.kevlina.budgetplus.core.ui.bubble.FakeBubbleRepo
@@ -116,6 +119,48 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             // Do not verify timestamp as it depends on test execution time
             FakeRecordRepo.lastCreatedRecord?.copy(timestamp = null)
         )
+    }
+
+    @Test
+    fun `record should belong to me by default`() = runTest {
+        val model = createModel(userRepo = memberRepo, user = me)
+
+        model.record()
+
+        assertEquals(me.toAuthor(), FakeRecordRepo.lastCreatedRecord?.author)
+        assertEquals("me", FakeRecordRepo.lastCreatedRecord?.createdBy)
+    }
+
+    @Test
+    fun `record should belong to the picked member and then reset to me`() = runTest {
+        val model = createModel(userRepo = memberRepo, user = me)
+        model.authorVm.setAuthor(alina)
+
+        model.authorVm.authorFlow.test {
+            assertEquals(alina, awaitItem())
+
+            model.record()
+
+            assertEquals(alina.toAuthor(), FakeRecordRepo.lastCreatedRecord?.author)
+            assertEquals("me", FakeRecordRepo.lastCreatedRecord?.createdBy)
+            assertEquals(me, awaitItem())
+        }
+    }
+
+    @Test
+    fun `author should fallback to me when the picked member is not in the book`() = runTest {
+        val model = createModel(userRepo = memberRepo, user = me)
+        model.authorVm.setAuthor(alina)
+
+        memberRepo.bookMembers.value = listOf(me)
+
+        assertEquals(me, model.authorVm.author)
+    }
+
+    private fun RecordViewModel.record() {
+        categoriesVm.setCategory("Test category")
+        calculatorVm.input("1")
+        calculatorVm.evaluate()
     }
 
     @Test
@@ -620,6 +665,10 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
         openAppSettingsAction = {}
     )
 
+    private val me = User(id = "me", name = "Kevin")
+    private val alina = User(id = "alina", name = "Alina")
+    private val memberRepo = FakeUserRepo(mapOf("me" to me, "alina" to alina))
+
     private val widgetBook = Book(
         id = "widget_book",
         expenseCategories = setOf("Food"),
@@ -667,15 +716,19 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             set(intPreferencesKey("recordCount"), recordCount)
         },
         recordPrefillHolder: RecordPrefillHolder = RecordPrefillHolder(),
+        user: User? = null,
+        userRepo: FakeUserRepo = FakeUserRepo(),
+        authManager: FakeAuthManager = FakeAuthManager(user = user, isPremium = isPremium),
     ) = RecordViewModel(
         calculatorVm = calculatorVm,
         categoriesVm = categoriesVm,
+        authorVm = RecordAuthorViewModel(userRepo = userRepo, authManager = authManager),
         freezeBookVm = createFreezeBookVm(),
         bookRepo = bookRepo,
         navController = NavController(startRoot = BookDest.Record),
         recordRepo = FakeRecordRepo,
         bubbleRepo = FakeBubbleRepo(),
-        authManager = FakeAuthManager(isPremium = isPremium),
+        authManager = authManager,
         interstitialAdsHandler = interstitialAdsHandler,
         inAppReviewManager = FakeInAppReviewManager(),
         openAppSettingsAction = {},

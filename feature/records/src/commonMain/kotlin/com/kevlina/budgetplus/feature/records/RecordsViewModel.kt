@@ -17,6 +17,7 @@ import com.kevlina.budgetplus.core.data.UserRepo
 import com.kevlina.budgetplus.core.data.local.Preference
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.data.remote.createdOn
+import com.kevlina.budgetplus.core.data.remote.isOwnedBy
 import com.kevlina.budgetplus.core.data.resolveAuthor
 import com.kevlina.budgetplus.core.ui.bubble.BubbleDest
 import com.kevlina.budgetplus.core.ui.bubble.BubbleRepo
@@ -166,7 +167,7 @@ class RecordsViewModel(
     }
 
     fun canEditRecord(record: Record): Boolean {
-        return bookRepo.canEdit || record.author?.id == authManager.userId
+        return bookRepo.canEdit || record.isOwnedBy(authManager.userId)
     }
 
     fun setPageIndex(index: Int) {

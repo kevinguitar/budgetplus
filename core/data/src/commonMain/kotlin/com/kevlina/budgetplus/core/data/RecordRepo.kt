@@ -1,5 +1,6 @@
 package com.kevlina.budgetplus.core.data
 
+import com.kevlina.budgetplus.core.data.remote.Author
 import com.kevlina.budgetplus.core.data.remote.Record
 import kotlinx.datetime.LocalDate
 
@@ -23,6 +24,7 @@ interface RecordRepo {
         newCategory: String,
         newName: String,
         newPriceText: String,
+        newAuthor: Author?,
     )
 
     /**
@@ -34,6 +36,7 @@ interface RecordRepo {
         newCategory: String,
         newName: String,
         newPriceText: String,
+        newAuthor: Author?,
     ): Int
 
     fun duplicateRecord(record: Record)

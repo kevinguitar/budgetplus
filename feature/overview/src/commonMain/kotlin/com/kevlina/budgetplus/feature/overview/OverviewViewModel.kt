@@ -26,6 +26,7 @@ import com.kevlina.budgetplus.core.data.local.Preference
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.data.remote.User
 import com.kevlina.budgetplus.core.data.remote.createdOn
+import com.kevlina.budgetplus.core.data.remote.isOwnedBy
 import com.kevlina.budgetplus.core.data.resolveAuthor
 import com.kevlina.budgetplus.core.settings.api.ChartModeSettings
 import com.kevlina.budgetplus.core.ui.bubble.BubbleDest
@@ -272,7 +273,7 @@ internal class OverviewViewModel(
     }
 
     private fun canEditRecord(record: Record): Boolean {
-        return bookRepo.canEdit || record.author?.id == authManager.userId
+        return bookRepo.canEdit || record.isOwnedBy(authManager.userId)
     }
 
     private fun duplicateRecord(record: Record) {

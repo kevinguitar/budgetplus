@@ -5,8 +5,8 @@ Auth and Firestore emulators. All applicable flows run on every CI PR.
 
 | Platform | Login | Free | Premium | CI device |
 |---|---:|---:|---:|---|
-| Android | 5 | 38 | 10 | API 34, `google_apis`, x86_64 |
-| iOS | 5 | 38 | 10 | iPhone 17 Pro simulator; first available iPhone as fallback |
+| Android | 5 | 39 | 10 | API 34, `google_apis`, x86_64 |
+| iOS | 5 | 39 | 10 | iPhone 17 Pro simulator; first available iPhone as fallback |
 
 Counts describe implemented coverage, not the result of a particular run.
 
@@ -22,6 +22,8 @@ Counts describe implemented coverage, not the result of a particular run.
 - **Premium:** `common/seed-premium.yml` opens the test-only
   `budgetplus://uiTestPremium` link, verifies the banner area is absent, and dismisses
   the unlock snackbar.
+- **Shared books:** `common/set-book-members.js` adds members to the current book, or removes
+  them, by writing to the Firestore emulator. Restore the solo book in `onFlowComplete`.
 - **Ads consent:** UI-test builds pin the UMP debug geography to "Other", so the GDPR
   and US state forms never show. In a regulated region, iOS UMP preloads an invisible
   "My data preferences" web dialog whose `0`/`1` elements capture Maestro text taps.
@@ -56,6 +58,7 @@ Flow names below correspond to `.yml` files in each suite directory.
 | Categories | `20-category-add`, `21-category-duplicate`, `22-category-unsaved-guard` | Save a category, reject duplicates, confirm leaving unsaved changes. |
 | Overview | `30-overview-basics`, `31-overview-mode-drill`, `32-overview-export` | Totals, period/type controls, category drill-down, CSV confirmation (cancelled). |
 | Records | `40-record-edit`, `41-record-duplicate`, `42-record-delete`, `43-record-sort`, `44-record-multi-select-delete` | Edit, duplicate, delete, sort, check singular/plural delete confirmations, and delete two selected records while leaving a third. |
+| Shared books | `45-record-author` | Record for another member, verify the author in Search and that it resets to the current user, duplicate it with the same author, reassign one copy in the edit dialog. |
 | Search | `50-search-basics`, `51-search-period-gate` | Search controls; title shows no sum before results and a sum after; Past Month allowed, Past 6 Months paywalled. |
 | Members | `60-settings-members`, `61-settings-rename-user` | Owner shown; renamed user verified in Members. |
 | Book settings | `62-settings-rename-book`, `63-settings-book-currency` | Change and restore book name/currency. |

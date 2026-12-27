@@ -12,6 +12,9 @@ import kotlinx.serialization.Serializable
  *
  * @param preferredPrice presented only when the record was created in the preferred currency.
  * @param preferredCurrencyCode presented only when [preferredPrice] is not null.
+ * @param author the person who spent or earned it, not necessarily the one who recorded it.
+ * @param createdBy id of the user who recorded it. It's null for the records created before members
+ *  could record for each other, the [author] is the one who recorded it in that case.
  */
 @Immutable
 @Serializable
@@ -24,6 +27,7 @@ data class Record(
     val preferredPrice: Double? = null,
     val preferredCurrencyCode: String? = null,
     val author: Author? = null,
+    val createdBy: String? = null,
     val date: Long = 0,
     val timestamp: Long? = null,
     val batchId: String? = null,
@@ -33,6 +37,12 @@ val Record.createdOn: Long
     get() = timestamp ?: LocalDate.fromEpochDays(date.toInt())
         .atStartOfDayIn(TimeZone.UTC)
         .epochSeconds
+
+/**
+ * Whether the record belongs to the user, or was recorded by the user for another member.
+ */
+fun Record.isOwnedBy(userId: String?): Boolean =
+    author?.id == userId || (createdBy != null && createdBy == userId)
 
 val Record.isBatched: Boolean
     get() = batchId != null

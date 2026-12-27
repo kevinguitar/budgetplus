@@ -2,8 +2,6 @@ package com.kevlina.budgetplus.feature.record.card
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -45,12 +43,9 @@ import com.kevlina.budgetplus.core.ui.DatePickerDialog
 import com.kevlina.budgetplus.core.ui.FocusWhenWindowFocused
 import com.kevlina.budgetplus.core.ui.FontSize
 import com.kevlina.budgetplus.core.ui.InputDialog
-import com.kevlina.budgetplus.core.ui.SingleDatePicker
 import com.kevlina.budgetplus.core.ui.Text
 import com.kevlina.budgetplus.core.ui.TextField
-import com.kevlina.budgetplus.core.ui.rippleClick
 import com.kevlina.budgetplus.feature.category.pills.CategoriesGrid
-import com.kevlina.budgetplus.feature.category.pills.CategoryCard
 import com.kevlina.budgetplus.feature.category.pills.toState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +59,7 @@ fun EditRecordDialog(
 ) {
     val vm = metroViewModel<EditRecordViewModel>()
     val currencySymbol by vm.currencySymbol.collectAsStateWithLifecycle()
+    val members by vm.members.collectAsStateWithLifecycle()
 
     // If the record was created in the preferred currency, edit its preferred price and show the
     // preferred currency symbol so the number in the field matches the currency it represents.
@@ -78,6 +74,10 @@ fun EditRecordDialog(
 
     var category by remember {
         mutableStateOf(editRecord.category)
+    }
+
+    var author by remember {
+        mutableStateOf(editRecord.author)
     }
 
     val name = rememberTextFieldState(initialText = editRecord.name)
@@ -102,6 +102,7 @@ fun EditRecordDialog(
             newCategory = category,
             newName = name.text.toString(),
             newPriceText = priceText.text.toString(),
+            newAuthor = author,
             editBatch = editBatch
         )
     }
@@ -121,24 +122,15 @@ fun EditRecordDialog(
                         fontWeight = FontWeight.SemiBold
                     )
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-
-                        CategoryCard(
-                            category = category,
-                            isSelected = false,
-                            onClick = { dialogState = EditRecordDialogState.PickingCategory }
-                        )
-
-                        SingleDatePicker(
-                            date = date,
-                            modifier = Modifier
-                                .rippleClick { dialogState = EditRecordDialogState.PickingDate }
-                                .padding(vertical = 4.dp)
-                        )
-                    }
+                    EditRecordInfoRow(
+                        category = category,
+                        date = date,
+                        author = author,
+                        members = members,
+                        onCategoryClick = { dialogState = EditRecordDialogState.PickingCategory },
+                        onDateClick = { dialogState = EditRecordDialogState.PickingDate },
+                        setAuthor = { author = it }
+                    )
 
                     TextField(
                         state = name,

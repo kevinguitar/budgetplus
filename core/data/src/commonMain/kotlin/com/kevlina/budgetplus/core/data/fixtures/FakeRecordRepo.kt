@@ -4,6 +4,7 @@ import androidx.annotation.RestrictTo
 import com.kevlina.budgetplus.core.data.BatchFrequency
 import com.kevlina.budgetplus.core.data.CategoryRenameEvent
 import com.kevlina.budgetplus.core.data.RecordRepo
+import com.kevlina.budgetplus.core.data.remote.Author
 import com.kevlina.budgetplus.core.data.remote.Record
 import kotlinx.datetime.LocalDate
 
@@ -26,6 +27,7 @@ object FakeRecordRepo : RecordRepo {
         newCategory: String,
         newName: String,
         newPriceText: String,
+        newAuthor: Author?,
     ) {
         error("Not yet implemented")
     }
@@ -36,6 +38,7 @@ object FakeRecordRepo : RecordRepo {
         newCategory: String,
         newName: String,
         newPriceText: String,
+        newAuthor: Author?,
     ): Int {
         error("Not yet implemented")
     }

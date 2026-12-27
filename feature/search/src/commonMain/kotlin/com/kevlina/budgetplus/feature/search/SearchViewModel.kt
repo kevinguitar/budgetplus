@@ -16,6 +16,7 @@ import com.kevlina.budgetplus.core.data.RecordRepo
 import com.kevlina.budgetplus.core.data.UserRepo
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.data.remote.User
+import com.kevlina.budgetplus.core.data.remote.isOwnedBy
 import com.kevlina.budgetplus.feature.category.pills.CategoriesViewModel
 import com.kevlina.budgetplus.feature.category.pills.toState
 import com.kevlina.budgetplus.feature.record.card.RecordCardState
@@ -162,7 +163,7 @@ class SearchViewModel(
     )
 
     private fun canEditRecord(record: Record): Boolean {
-        return bookRepo.canEdit || record.author?.id == authManager.userId
+        return bookRepo.canEdit || record.isOwnedBy(authManager.userId)
     }
 
     private fun selectPeriod(period: SearchPeriod) {

@@ -167,6 +167,7 @@ private fun RecordViewModel.toState(scrollable: Boolean) = RecordContentState(
             } else null,
         ),
         dateAndPricingState = DateAndPricingState(
+            authorState = authorVm.toState(),
             recordDate = recordDate,
             currencySymbol = bookRepo.currencySymbol,
             preferredCurrencySymbol = preferredCurrencySymbol,

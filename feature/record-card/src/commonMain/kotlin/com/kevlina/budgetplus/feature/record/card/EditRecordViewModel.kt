@@ -12,6 +12,8 @@ import com.kevlina.budgetplus.core.common.SnackbarSender
 import com.kevlina.budgetplus.core.common.parseToPrice
 import com.kevlina.budgetplus.core.data.BookRepo
 import com.kevlina.budgetplus.core.data.RecordRepo
+import com.kevlina.budgetplus.core.data.UserRepo
+import com.kevlina.budgetplus.core.data.remote.Author
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.feature.category.pills.CategoriesViewModel
 import dev.zacsweers.metro.AppScope
@@ -28,6 +30,7 @@ internal class EditRecordViewModel(
     val categoriesVm: CategoriesViewModel,
     private val recordRepo: RecordRepo,
     private val bookRepo: BookRepo,
+    userRepo: UserRepo,
     private val snackbarSender: SnackbarSender,
 ) : ViewModel() {
 
@@ -36,18 +39,22 @@ internal class EditRecordViewModel(
 
     val currencySymbol = bookRepo.currencySymbol
 
+    val members = userRepo.bookMembers
+
     fun editRecord(
         record: Record,
         newDate: LocalDate,
         newCategory: String,
         newName: String,
         newPriceText: String,
+        newAuthor: Author?,
         editBatch: Boolean,
     ) {
         if (newDate.toEpochDays() == record.date &&
             newCategory == record.category &&
             newName == record.name &&
-            newPriceText.parseToPrice() == (record.preferredPrice ?: record.price)
+            newPriceText.parseToPrice() == (record.preferredPrice ?: record.price) &&
+            newAuthor?.id == record.author?.id
         ) {
             return
         }
@@ -60,7 +67,8 @@ internal class EditRecordViewModel(
                         newDate = newDate,
                         newCategory = newCategory,
                         newName = newName,
-                        newPriceText = newPriceText
+                        newPriceText = newPriceText,
+                        newAuthor = newAuthor
                     )
                     snackbarSender.send(getPluralString(Res.plurals.batch_record_edited, count, count))
                 } else {
@@ -69,7 +77,8 @@ internal class EditRecordViewModel(
                         newDate = newDate,
                         newCategory = newCategory,
                         newName = newName,
-                        newPriceText = newPriceText
+                        newPriceText = newPriceText,
+                        newAuthor = newAuthor
                     )
                     snackbarSender.send(Res.string.record_edited)
                 }

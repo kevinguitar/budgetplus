@@ -25,6 +25,7 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 
@@ -83,7 +84,8 @@ class RecordRepoImplTest : BaseTest(useUnconfinedDispatcher = true) {
             newDate = newDate,
             newCategory = "New category",
             newName = "New name",
-            newPriceText = "12345.6"
+            newPriceText = "12345.6",
+            newAuthor = oldRecord.author
         )
 
         assertEquals(1, recordDbClient.setRecords.size)
@@ -98,14 +100,42 @@ class RecordRepoImplTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
-    fun `duplicateRecord should use the current user as author and do not carry batch info`() =
+    fun `editRecord should remember who created an old record when its author changes`() = runTest {
+        editAuthor(testRecord.copy(author = Author(id = "kevin"), createdBy = null))
+
+        val [_, record] = recordDbClient.setRecords.first()
+        assertEquals(Author(id = "alina"), record.author)
+        assertEquals("kevin", record.createdBy)
+    }
+
+    @Test
+    fun `editRecord should never overwrite who created the record`() = runTest {
+        editAuthor(testRecord.copy(author = Author(id = "kevin"), createdBy = "creator"))
+
+        val [_, record] = recordDbClient.setRecords.first()
+        assertEquals("creator", record.createdBy)
+    }
+
+    private suspend fun TestScope.editAuthor(record: Record) = createRepo().editRecord(
+        oldRecord = record,
+        newDate = LocalDate.fromEpochDays(record.date),
+        newCategory = record.category,
+        newName = record.name,
+        newPriceText = "10",
+        newAuthor = Author(id = "alina")
+    )
+
+    @Test
+    fun `duplicateRecord should keep the author and do not carry batch info`() =
         runTest(testDispatcher) {
-            createRepo().duplicateRecord(testRecord)
+            createRepo().duplicateRecord(testRecord.copy(createdBy = "someone", batchId = "batch"))
             runCurrent()
 
             assertEquals(1, recordDbClient.addedRecords.size)
             val addedRecord = recordDbClient.addedRecords.first()
-            assertEquals(Author(name = "My user"), addedRecord.author)
+            assertEquals(testRecord.author, addedRecord.author)
+            assertEquals("me", addedRecord.createdBy)
+            assertNull(addedRecord.batchId)
             assertEquals("record_duplicated", tracker.lastEventName)
         }
 
@@ -129,7 +159,7 @@ class RecordRepoImplTest : BaseTest(useUnconfinedDispatcher = true) {
     )
 
     private val recordDbClient = FakeRecordDbClient()
-    private val authManager = FakeAuthManager(user = User(name = "My user"))
+    private val authManager = FakeAuthManager(user = User(id = "me", name = "My user"))
     private val tracker = FakeTracker()
 
     private fun TestScope.createRepo() = RecordRepoImpl(

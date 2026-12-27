@@ -1,0 +1,125 @@
+# E7 — Record for another member of a shared book, then duplicate and reassign the record.
+# The members are added to the Firestore emulator directly, see set-book-members.js.
+appId: com.kevlina.budgetplus
+# Leave a solo book behind for the other flows, even if this one fails.
+onFlowComplete:
+  - runScript:
+      file: ../../common/set-book-members.js
+      env:
+        MEMBERS: ""
+---
+- runFlow: ../../common/setup-login.yml
+# A solo book has nobody else to pick.
+- assertNotVisible:
+    text: ".*record_author_.*"
+- runScript:
+    file: ../../common/set-book-members.js
+    env:
+      MEMBERS: "Alina,Sebastian"
+- evalScript: ${output.recordNote = "UI-author-" + Date.now()}
+- runFlow:
+    file: ../../common/set-record-note.yml
+    env:
+      NOTE: "${output.recordNote}"
+# The author sits below the price. Entering a digit hides the keyboard and scrolls down to it.
+- tapOn:
+    text: "1"
+- extendedWaitUntil:
+    visible:
+      text: ".*record_author_.*"
+    timeout: 20000
+- assertNotVisible:
+    text: ".*record_author_Alina(,.*)?"
+- tapOn:
+    text: ".*record_author_.*"
+- extendedWaitUntil:
+    visible:
+      text: "Alina"
+    timeout: 10000
+- tapOn:
+    text: "Alina"
+- extendedWaitUntil:
+    visible:
+      text: ".*record_author_Alina(,.*)?"
+    timeout: 10000
+- runFlow:
+    file: ../../common/add-record.yml
+    env:
+      CATEGORY: "Food"
+# It goes back to the current user once the record is saved.
+- extendedWaitUntil:
+    notVisible:
+      text: ".*record_author_Alina(,.*)?"
+    timeout: 10000
+- assertVisible:
+    text: ".*record_author_.*"
+# The saved record belongs to Alina.
+- runFlow: ../../common/open-search.yml
+- tapOn:
+    text: "Enter keyword"
+- inputText: "${output.recordNote}"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: ".*record_data_Expense_Food_100_${output.recordNote}(,.*)?"
+    timeout: 20000
+- assertVisible:
+    text: "Alina"
+# The duplicate keeps Alina too, so both of the matching records show the name.
+- longPressOn:
+    text: ".*record_data_Expense_Food_100_${output.recordNote}(,.*)?"
+- extendedWaitUntil:
+    visible:
+      text: "Duplicate"
+    timeout: 10000
+- tapOn:
+    text: "Duplicate"
+- extendedWaitUntil:
+    visible:
+      text: "Record duplicated"
+    timeout: 10000
+- tapOn:
+    text: "Record duplicated"
+- extendedWaitUntil:
+    visible:
+      text: "Alina"
+      index: 1
+    timeout: 20000
+# Reassign one of them to Sebastian in the edit dialog.
+- tapOn:
+    text: ".*record_data_Expense_Food_100_${output.recordNote}(,.*)?"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "Edit Record"
+    timeout: 10000
+- tapOn:
+    text: "Alina"
+    below: "Edit Record"
+- extendedWaitUntil:
+    visible:
+      text: "Sebastian"
+    timeout: 10000
+- tapOn:
+    text: "Sebastian"
+- extendedWaitUntil:
+    visible:
+      text: "Sebastian"
+      below: "Edit Record"
+    timeout: 10000
+- tapOn:
+    text: "Save"
+- extendedWaitUntil:
+    visible:
+      text: "Record saved"
+    timeout: 10000
+- tapOn:
+    text: "Record saved"
+# Only the edited record changes hands.
+- extendedWaitUntil:
+    visible:
+      text: "Sebastian"
+    timeout: 20000
+- assertVisible:
+    text: "Alina"
+- runFlow: ../../common/return-to-record.yml

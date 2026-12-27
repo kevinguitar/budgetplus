@@ -3,9 +3,11 @@ package com.kevlina.budgetplus.feature.add.record.ui
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -137,25 +139,41 @@ internal fun DateAndPricing(
         val isPremium by state.isPremium.collectAsStateWithLifecycle()
         val convertedPrice = state.convertedPrice.collectAsStateWithLifecycle().value
 
-        if (convertedPrice != null) {
+        val members by state.authorState.members.collectAsStateWithLifecycle()
+        val showAuthorSelector = members.size > 1
+
+        if (showAuthorSelector || convertedPrice != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .rippleClick(onClick = state.editPreferredCurrency)
-                    .padding(all = 8.dp),
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                if (isPremium) {
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.ic_currency_exchange),
-                        tint = LocalAppColors.current.dark,
-                        size = 20.dp
-                    )
-                    Text(text = convertedPrice)
-                } else {
-                    PremiumCrown(modifier = Modifier.size(24.dp))
-                    Text(text = stringResource(Res.string.record_currency_exchange))
+                if (showAuthorSelector) {
+                    Box(modifier = Modifier.weight(1F)) {
+                        RecordAuthorSelector(state = state.authorState)
+                    }
+                }
+
+                if (convertedPrice != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .rippleClick(onClick = state.editPreferredCurrency)
+                            .padding(all = 8.dp),
+                    ) {
+                        if (isPremium) {
+                            Icon(
+                                imageVector = vectorResource(Res.drawable.ic_currency_exchange),
+                                tint = LocalAppColors.current.dark,
+                                size = 20.dp
+                            )
+                            Text(text = convertedPrice)
+                        } else {
+                            PremiumCrown(modifier = Modifier.size(24.dp))
+                            Text(text = stringResource(Res.string.record_currency_exchange))
+                        }
+                    }
                 }
             }
         } else {
@@ -174,6 +192,7 @@ internal fun DateAndPricing(
 
 @Stable
 internal class DateAndPricingState(
+    val authorState: RecordAuthorState,
     val recordDate: StateFlow<RecordDateState>,
     val currencySymbol: StateFlow<String>,
     val preferredCurrencySymbol: StateFlow<String?>,
@@ -190,6 +209,7 @@ internal class DateAndPricingState(
 ) {
     companion object {
         val preview = DateAndPricingState(
+            authorState = RecordAuthorState.preview,
             recordDate = MutableStateFlow(RecordDateState.Now),
             currencySymbol = MutableStateFlow("$"),
             preferredCurrencySymbol = MutableStateFlow("¥"),

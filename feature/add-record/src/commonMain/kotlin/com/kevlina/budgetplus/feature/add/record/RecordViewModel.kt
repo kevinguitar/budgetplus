@@ -80,6 +80,7 @@ import org.jetbrains.compose.resources.getString
 internal class RecordViewModel(
     val calculatorVm: CalculatorViewModel,
     val categoriesVm: CategoriesViewModel,
+    val authorVm: RecordAuthorViewModel,
     val freezeBookVm: FreezeBookViewModel,
     val bookRepo: BookRepo,
     val navController: NavController<BookDest>,
@@ -405,7 +406,8 @@ internal class RecordViewModel(
             price = priceToRecord,
             preferredPrice = preferredPrice,
             preferredCurrencyCode = preferredCurrencyCode,
-            author = authManager.userState.value?.toAuthor()
+            author = authorVm.author?.toAuthor(),
+            createdBy = authManager.userState.value?.id
         )
 
         recordRepo.createRecord(record)
@@ -424,6 +426,7 @@ internal class RecordViewModel(
     private fun resetScreen() {
         isPrefilledFromWidget = false
         categoriesVm.setCategory(null)
+        authorVm.reset()
         note.clearText()
         calculatorVm.clearPrice()
     }

@@ -16,9 +16,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class, binding = binding<UserRepo>())
@@ -30,7 +35,16 @@ internal class UserRepoImpl(
     private val bookRepo: BookRepo,
 ) : UserRepo, AppStartAction {
 
-    private val userMapping = hashMapOf<String, User>()
+    private val userMapping = MutableStateFlow(emptyMap<String, User>())
+
+    override val bookMembers: StateFlow<List<User>> = combine(
+        bookRepo.bookState,
+        authManager.userState,
+        userMapping,
+    ) { book, _, _ ->
+        book?.authors.orEmpty().mapNotNull(::getUser)
+    }
+        .stateIn(appScope, SharingStarted.Eagerly, emptyList())
 
     override fun onAppStart() {
         combine(
@@ -45,14 +59,14 @@ internal class UserRepoImpl(
         return if (userId == myUser?.id) {
             myUser
         } else {
-            userMapping[userId]
+            userMapping.value[userId]
         }
     }
 
     // Request the other user only once per app life, and do not request own user to save resource.
     private suspend fun requestBookAuthors(book: Book, myUser: User) {
         val authorIdsToRequest = book.authors.filter { authorId ->
-            authorId != myUser.id && authorId !in userMapping
+            authorId != myUser.id && authorId !in userMapping.value
         }
 
         if (authorIdsToRequest.isEmpty()) return
@@ -67,7 +81,7 @@ internal class UserRepoImpl(
     private suspend fun loadUser(userId: String) {
         try {
             val user = usersDb.value.document(userId).get().data<User>()
-            userMapping[userId] = user
+            userMapping.update { it + (userId to user) }
         } catch (e: Exception) {
             Logger.e(e, "UserRepo: loadUser failed")
         }

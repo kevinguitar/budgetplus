@@ -22,6 +22,7 @@ import com.kevlina.budgetplus.core.data.RecordRepo
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.data.remote.toAuthor
 import com.kevlina.budgetplus.feature.add.record.CalculatorViewModel.Companion.EMPTY_PRICE
+import com.kevlina.budgetplus.feature.add.record.RecordAuthorViewModel
 import com.kevlina.budgetplus.feature.add.record.RecordDateState
 import com.kevlina.budgetplus.feature.category.pills.CategoriesViewModel
 import dev.zacsweers.metro.AppScope
@@ -41,6 +42,7 @@ import org.jetbrains.compose.resources.getPluralString
 @ContributesIntoMap(AppScope::class)
 internal class BatchRecordViewModel(
     val categoriesVm: CategoriesViewModel,
+    val authorVm: RecordAuthorViewModel,
     val bookRepo: BookRepo,
     val navController: NavController<BookDest>,
     private val recordRepo: RecordRepo,
@@ -117,7 +119,8 @@ internal class BatchRecordViewModel(
             category = category,
             name = note.text.trim().ifEmpty { category }.toString(),
             price = price,
-            author = authManager.userState.value?.toAuthor()
+            author = authorVm.author?.toAuthor(),
+            createdBy = authManager.userState.value?.id
         )
 
         val count = times.value
@@ -137,6 +140,7 @@ internal class BatchRecordViewModel(
 
     private fun resetScreen() {
         categoriesVm.setCategory(null)
+        authorVm.reset()
         note.clearText()
         priceText.clearText()
     }

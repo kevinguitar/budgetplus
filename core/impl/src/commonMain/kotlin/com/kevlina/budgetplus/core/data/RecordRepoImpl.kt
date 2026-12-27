@@ -9,10 +9,10 @@ import com.kevlina.budgetplus.core.common.Tracker
 import com.kevlina.budgetplus.core.common.parseToPrice
 import com.kevlina.budgetplus.core.common.randomUUID
 import com.kevlina.budgetplus.core.common.withCurrentTime
+import com.kevlina.budgetplus.core.data.remote.Author
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.data.remote.createdOn
 import com.kevlina.budgetplus.core.data.remote.isBatched
-import com.kevlina.budgetplus.core.data.remote.toAuthor
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -86,6 +86,7 @@ internal class RecordRepoImpl(
         newCategory: String,
         newName: String,
         newPriceText: String,
+        newAuthor: Author?,
     ) {
         // Keep the record's original time
         val originalTime = Instant.fromEpochSeconds(oldRecord.createdOn)
@@ -115,7 +116,10 @@ internal class RecordRepoImpl(
             category = newCategory,
             name = newName,
             price = newPrice,
-            preferredPrice = newPreferredPrice
+            preferredPrice = newPreferredPrice,
+            author = newAuthor,
+            // Backfill it from the old author, so they can still edit the record after reassigning it.
+            createdBy = oldRecord.createdBy ?: oldRecord.author?.id
         )
         recordDbClient.set(oldRecord.id, newRecord)
         tracker.logEvent("record_edited")
@@ -140,6 +144,7 @@ internal class RecordRepoImpl(
         newCategory: String,
         newName: String,
         newPriceText: String,
+        newAuthor: Author?,
     ): Int {
         // If record isn't batched for some reason, simply edit it.
         if (!oldRecord.isBatched) {
@@ -148,7 +153,8 @@ internal class RecordRepoImpl(
                 newDate = newDate,
                 newCategory = newCategory,
                 newName = newName,
-                newPriceText = newPriceText
+                newPriceText = newPriceText,
+                newAuthor = newAuthor
             )
             return 1
         }
@@ -164,7 +170,8 @@ internal class RecordRepoImpl(
                 newDate = date.plus(daysDiff, DateTimeUnit.DAY),
                 newCategory = newCategory,
                 newName = newName,
-                newPriceText = newPriceText
+                newPriceText = newPriceText,
+                newAuthor = newAuthor
             )
         }
 
@@ -175,8 +182,8 @@ internal class RecordRepoImpl(
     override fun duplicateRecord(record: Record) {
         val duplicatedRecord = record.copy(
             id = "",
-            // The person who duplicates it should be the author
-            author = authManager.userState.value?.toAuthor(),
+            // Keep the author, but the person who duplicates it is the one who created the new record
+            createdBy = authManager.userState.value?.id,
             // Do not carry the batch info to duplicates
             batchId = null
         )

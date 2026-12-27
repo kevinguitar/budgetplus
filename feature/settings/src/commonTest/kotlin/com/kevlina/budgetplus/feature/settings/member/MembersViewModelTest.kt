@@ -1,9 +1,9 @@
 package com.kevlina.budgetplus.feature.settings.member
 
 import com.kevlina.budgetplus.core.common.fixtures.FakeSnackbarSender
-import com.kevlina.budgetplus.core.data.UserRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeAuthManager
 import com.kevlina.budgetplus.core.data.fixtures.FakeBookRepo
+import com.kevlina.budgetplus.core.data.fixtures.FakeUserRepo
 import com.kevlina.budgetplus.core.data.remote.Book
 import com.kevlina.budgetplus.core.data.remote.User
 import kotlinx.coroutines.flow.first
@@ -77,13 +77,10 @@ class MembersViewModelTest {
         book: Book = Book(),
         users: Map<String, User> = emptyMap(),
     ): MembersViewModel {
-        val userRepo = object : UserRepo {
-            override fun getUser(userId: String): User? = users[userId]
-        }
         return MembersViewModel(
             bookRepo = FakeBookRepo(book = book),
             authManager = FakeAuthManager(user = User(id = "current_user")),
-            userRepo = userRepo,
+            userRepo = FakeUserRepo(users),
             snackbarSender = FakeSnackbarSender(),
         )
     }

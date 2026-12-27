@@ -128,6 +128,22 @@ class RecordsViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
+    fun `canEditRecord covers my records and the ones I recorded for others`() = runTest {
+        val model = createModel(
+            bookRepo = FakeBookRepo(canEdit = false),
+            authManager = FakeAuthManager(user = User(id = "me", name = "Me")),
+        )
+        val me = Author(id = "me")
+        val other = Author(id = "someone-else")
+
+        assertTrue(model.canEditRecord(bookCurrencyRecord.copy(author = me, createdBy = null)))
+        assertTrue(model.canEditRecord(bookCurrencyRecord.copy(author = me, createdBy = "someone-else")))
+        assertTrue(model.canEditRecord(bookCurrencyRecord.copy(author = other, createdBy = "me")))
+        assertFalse(model.canEditRecord(bookCurrencyRecord.copy(author = other, createdBy = "someone-else")))
+        assertFalse(model.canEditRecord(bookCurrencyRecord.copy(author = other, createdBy = null)))
+    }
+
+    @Test
     fun `canDeleteSelected is false when the selection mixes editable and non-editable records`() = runTest {
         val myRecord = bookCurrencyRecord.copy(
             id = "mine",

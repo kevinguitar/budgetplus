@@ -9,6 +9,8 @@ import com.kevlina.budgetplus.core.data.BookRepo
 import com.kevlina.budgetplus.core.data.RecordRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeBookRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeRecordRepo
+import com.kevlina.budgetplus.core.data.fixtures.FakeUserRepo
+import com.kevlina.budgetplus.core.data.remote.Author
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.unit.test.BaseTest
 import com.kevlina.budgetplus.feature.category.pills.CategoriesViewModel
@@ -28,6 +30,7 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
         category = "Food",
         name = "Lunch",
         price = 10.0,
+        author = Author(id = "kevin", name = "Kevin"),
     )
 
     private val recordRepo = TrackingRecordRepo()
@@ -59,6 +62,14 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
+    fun `WHEN only the author name is refreshed THEN skip editing and snackbar`() = runTest {
+        save(record, record.copy(author = Author(id = "kevin", name = "Kevin Chiu")))
+        runCurrent()
+
+        assertNoEdit()
+    }
+
+    @Test
     fun `WHEN preferred price is unchanged THEN skip editing and snackbar`() = runTest {
         save(record.copy(preferredPrice = 2.0, preferredCurrencyCode = "USD"))
         runCurrent()
@@ -73,6 +84,7 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             record.copy(category = "Transport"),
             record.copy(name = "Dinner"),
             record.copy(price = 20.0),
+            record.copy(author = Author(id = "alina", name = "Alina")),
         )
 
         edits.forEachIndexed { index, edited ->
@@ -210,6 +222,7 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             newCategory = edited.category,
             newName = edited.name,
             newPriceText = newPriceText,
+            newAuthor = edited.author,
             editBatch = editBatch,
         )
     }
@@ -218,6 +231,7 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
         categoriesVm = CategoriesViewModel(bookRepo),
         recordRepo = recordRepo,
         bookRepo = bookRepo,
+        userRepo = FakeUserRepo(),
         snackbarSender = snackbarSender,
     )
 
@@ -250,9 +264,10 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             newCategory: String,
             newName: String,
             newPriceText: String,
+            newAuthor: Author?,
         ) {
             editCount++
-            lastEdit = EditCall(oldRecord, newDate, newCategory, newName, newPriceText)
+            lastEdit = EditCall(oldRecord, newDate, newCategory, newName, newPriceText, newAuthor)
             failure?.let { throw it }
         }
 
@@ -262,9 +277,10 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             newCategory: String,
             newName: String,
             newPriceText: String,
+            newAuthor: Author?,
         ): Int {
             batchEditCount++
-            lastEdit = EditCall(oldRecord, newDate, newCategory, newName, newPriceText)
+            lastEdit = EditCall(oldRecord, newDate, newCategory, newName, newPriceText, newAuthor)
             failure?.let { throw it }
             return 1
         }
@@ -287,6 +303,7 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
         val category: String,
         val name: String,
         val priceText: String,
+        val author: Author?,
     ) {
         constructor(original: Record, edited: Record) : this(
             original = original,
@@ -294,6 +311,7 @@ class EditRecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             category = edited.category,
             name = edited.name,
             priceText = (edited.preferredPrice ?: edited.price).plainPriceString,
+            author = edited.author,
         )
     }
 
