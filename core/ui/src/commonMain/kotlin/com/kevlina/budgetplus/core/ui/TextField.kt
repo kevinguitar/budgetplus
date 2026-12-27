@@ -81,51 +81,53 @@ fun TextField(
             )
         }
 
-        BasicTextField(
-            state = state,
-            enabled = enabled,
-            readOnly = readOnly,
-            scrollState = scrollState,
-            modifier = Modifier
-                .weight(1F)
-                .thenIfNotNull(title) {
-                    Modifier.semantics { contentDescription = it }
+        MarkedTextCrashFix {
+            BasicTextField(
+                state = state,
+                enabled = enabled,
+                readOnly = readOnly,
+                scrollState = scrollState,
+                modifier = Modifier
+                    .weight(1F)
+                    .thenIfNotNull(title) {
+                        Modifier.semantics { contentDescription = it }
+                    },
+                textStyle = TextStyle(
+                    color = LocalAppColors.current.dark,
+                    textAlign = TextAlign.End,
+                    fontSize = fontSize.withTypographyScale(),
+                    letterSpacing = letterSpacing
+                ),
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = if (onDone == null) {
+                    null
+                } else {
+                    { onDone.invoke() }
                 },
-            textStyle = TextStyle(
-                color = LocalAppColors.current.dark,
-                textAlign = TextAlign.End,
-                fontSize = fontSize.withTypographyScale(),
-                letterSpacing = letterSpacing
-            ),
-            keyboardOptions = keyboardOptions,
-            onKeyboardAction = if (onDone == null) {
-                null
-            } else {
-                { onDone.invoke() }
-            },
-            lineLimits = if (singleLine) {
-                TextFieldLineLimits.SingleLine
-            } else {
-                TextFieldLineLimits.MultiLine()
-            },
-            cursorBrush = SolidColor(LocalAppColors.current.dark),
-            // Cannot use lambda because of https://youtrack.jetbrains.com/issue/KT-84055/Reference-to-lambda-in-lambda-in-function-TextField-can-not-be-evaluated
-            decorator = object : TextFieldDecorator {
-                @Composable
-                override fun Decoration(innerTextField: @Composable () -> Unit) {
-                    if (state.text.isEmpty() && placeholder != null) {
-                        Text(
-                            text = placeholder,
-                            textAlign = TextAlign.End,
-                            fontSize = fontSize,
-                            modifier = Modifier.alpha(PLACEHOLDER_ALPHA)
-                        )
-                    }
+                lineLimits = if (singleLine) {
+                    TextFieldLineLimits.SingleLine
+                } else {
+                    TextFieldLineLimits.MultiLine()
+                },
+                cursorBrush = SolidColor(LocalAppColors.current.dark),
+                // Cannot use lambda because of https://youtrack.jetbrains.com/issue/KT-84055/Reference-to-lambda-in-lambda-in-function-TextField-can-not-be-evaluated
+                decorator = object : TextFieldDecorator {
+                    @Composable
+                    override fun Decoration(innerTextField: @Composable () -> Unit) {
+                        if (state.text.isEmpty() && placeholder != null) {
+                            Text(
+                                text = placeholder,
+                                textAlign = TextAlign.End,
+                                fontSize = fontSize,
+                                modifier = Modifier.alpha(PLACEHOLDER_ALPHA)
+                            )
+                        }
 
-                    innerTextField()
+                        innerTextField()
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
 
