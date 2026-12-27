@@ -13,7 +13,8 @@ FRAMEWORK_SEARCH_PATHS = $(inherited) $(SRCROOT)/../shared/build/xcode-framework
 // from Build/Products, and loading both copies produces duplicate Objective-C symbols.
 OTHER_LDFLAGS = $(inherited) -ObjC -framework shared
 
-// Release: don't write an export trie into the app executable. Nothing looks up symbols in an
-// app's main executable, and the trie of every global symbol costs ~1.3 MB. The Objective-C
-// runtime finds classes (the Meta adapter included) through class metadata, not exports.
-OTHER_LDFLAGS[config=Release] = $(inherited) -ObjC -framework shared -Xlinker -no_exported_symbols
+// Release: export only the main executable's header symbol. The trie of every global symbol
+// costs ~1.3 MB, and the Objective-C runtime finds classes (the Meta adapter included) through
+// class metadata, not exports. Crashlytics does look up __mh_execute_header when it starts, and
+// reports no crashes at all without it, so don't use -no_exported_symbols here.
+OTHER_LDFLAGS[config=Release] = $(inherited) -ObjC -framework shared -Xlinker -exported_symbol -Xlinker __mh_execute_header
