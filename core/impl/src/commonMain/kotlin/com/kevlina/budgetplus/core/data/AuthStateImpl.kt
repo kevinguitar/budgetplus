@@ -21,6 +21,7 @@ internal class AuthStateImpl : AuthState {
                     id = it.uid,
                     name = it.displayName ?: getString(Res.string.anonymous_user),
                     photoUrl = it.photoURL,
+                    createdOn = it.metaData?.creationTime?.toLong(),
                 )
             }
         }

@@ -163,7 +163,7 @@ internal class AuthManagerImpl(
             val currentUser = storedUser?.takeIf { it.id == user.id }
             user.copy(
                 premium = currentUser?.premium,
-                createdOn = currentUser?.createdOn ?: Clock.System.now().toEpochMilliseconds(),
+                createdOn = user.createdOn ?: currentUser?.createdOn,
                 lastActiveOn = Clock.System.now().toEpochMilliseconds(),
                 fcmToken = currentUser?.fcmToken,
                 language = appLanguageProvider.getLanguage()
@@ -183,10 +183,13 @@ internal class AuthManagerImpl(
                 val mergedUser = updateUserPreference { storedUser ->
                     val currentUser = storedUser?.takeIf { it.id == user.id }
                     userWithExclusiveFields.copy(
-                        name = newName ?: remoteUser.name ?: getString(Res.string.anonymous_user),
+                        name = newName
+                            ?: remoteUser.name
+                            ?: userWithExclusiveFields.name
+                            ?: getString(Res.string.anonymous_user),
                         // In case that premium state get overridden by the stale server state.
                         premium = currentUser?.premium ?: remoteUser.premium,
-                        createdOn = remoteUser.createdOn,
+                        createdOn = user.createdOn ?: remoteUser.createdOn,
                         fcmToken = fcmToken ?: currentUser?.fcmToken ?: remoteUser.fcmToken
                     )
                 }!!
