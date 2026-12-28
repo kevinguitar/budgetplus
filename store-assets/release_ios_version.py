@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Release the approved iOS version that is waiting in Pending Developer Release.
+"""Release the approved iOS version, or let the one in review go live once it is approved.
 
 usage: release_ios_version.py [--dry-run]
 
 Uses the same ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_PATH credentials as creative
-asset uploads. Apple can't cancel a release request, so this only acts when
-exactly one version is waiting, and then checks that the version really moved on.
+asset uploads. A version in Pending Developer Release is released right away.
+Apple can't cancel that, so this only acts when exactly one version is waiting,
+and then checks that the version really moved on. If the version is still waiting
+for review or in review, it is switched from manual to automatic release instead.
 """
 
 import argparse
@@ -18,6 +20,8 @@ from upload_creative_assets import ASC, BUNDLE_ID, errors_text, q
 
 
 PENDING = "PENDING_DEVELOPER_RELEASE"
+UNDER_REVIEW = {"WAITING_FOR_REVIEW", "IN_REVIEW"}
+AUTOMATIC = "AFTER_APPROVAL"
 CHECKS = 20
 CHECK_INTERVAL = 15  # seconds
 
@@ -26,14 +30,35 @@ def describe(version):
     return f"iOS {version['attributes']['versionString']} ({version_state(version)})"
 
 
-def pending_version(versions):
-    pending = [v for v in versions if version_state(v) == PENDING]
-    if len(pending) == 1:
-        return pending[0]
-    if pending:
-        raise ValueError("More than one iOS version is waiting for release: " + ", ".join(map(describe, pending)))
+def version_to_release(versions):
+    """The approved version if there is one, otherwise the version under review."""
+    for states in ({PENDING}, UNDER_REVIEW):
+        found = [v for v in versions if version_state(v) in states]
+        if len(found) == 1:
+            return found[0]
+        if found:
+            raise ValueError("More than one iOS version could be released: " + ", ".join(map(describe, found)))
     recent = ", ".join(map(describe, versions[:3])) or "none"
-    raise ValueError(f"No approved iOS version is waiting for release. Versions found: {recent}")
+    raise ValueError(f"No iOS version is approved or under review. Versions found: {recent}")
+
+
+def release_after_approval(api, app_id, version):
+    """Switch a version under review to automatic release and return its latest copy.
+
+    The caller still has to release it if the approval came in before the switch.
+    """
+    status, payload = api.call("PATCH", f"/v1/appStoreVersions/{version['id']}", {"data": {
+        "type": "appStoreVersions", "id": version["id"], "attributes": {"releaseType": AUTOMATIC},
+    }})
+    current = next((v for v in all_versions(api, app_id) if v["id"] == version["id"]), version)
+    if version_state(current) == PENDING:
+        return current
+    if status != 200:
+        raise ValueError(f"Cannot switch {describe(current)} to automatic release ({status}): {errors_text(payload)}")
+    if current["attributes"].get("releaseType") != AUTOMATIC:
+        raise ValueError(f"Apple accepted the change, but {describe(current)} still isn't set to automatic release; "
+                         "check it in App Store Connect")
+    return current
 
 
 def release(api, app_id, version, sleep=time.sleep):
@@ -55,8 +80,8 @@ def release(api, app_id, version, sleep=time.sleep):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Release the approved iOS version")
-    parser.add_argument("--dry-run", action="store_true", help="show the version without releasing it")
+    parser = argparse.ArgumentParser(description="Release the approved iOS version, or the one under review once approved")
+    parser.add_argument("--dry-run", action="store_true", help="show what would happen without changing anything")
     args = parser.parse_args(argv)
 
     api = ASC(os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"], os.environ["ASC_KEY_PATH"])
@@ -65,7 +90,18 @@ def main(argv=None):
         sys.exit(f"Expected one app with bundle id {BUNDLE_ID}, found {len(apps)}")
     app_id = apps[0]["id"]
     try:
-        version = pending_version(all_versions(api, app_id))
+        version = version_to_release(all_versions(api, app_id))
+        if version_state(version) != PENDING:
+            if version["attributes"].get("releaseType") == AUTOMATIC:
+                print(f"{describe(version)} is already set to release automatically after approval")
+                return
+            if args.dry_run:
+                print(f"Dry run: would set {describe(version)} to release automatically after approval")
+                return
+            version = release_after_approval(api, app_id, version)
+            if version_state(version) != PENDING:
+                print(f"{describe(version)} will now release automatically after approval")
+                return
         if args.dry_run:
             print(f"Dry run: would release {describe(version)}")
             return

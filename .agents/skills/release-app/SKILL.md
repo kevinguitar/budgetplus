@@ -1,6 +1,6 @@
 ---
 name: release-app
-description: Use when the user wants to release, ship, or publish the Android and/or iOS app, or bump the app version for a release. Asks which platforms to release and the bump type (major, minor, or patch), updates the version, commits and pushes to origin/main, then creates a GitHub release (`<version>-android` / `<version>-ios`). Creating the release starts the store publish workflows. Also use when the user wants to promote the Android open testing build to production, raise a staged rollout, or release an approved iOS version.
+description: Use when the user wants to release, ship, or publish the Android and/or iOS app, or bump the app version for a release. Asks which platforms to release and the bump type (major, minor, or patch), updates the version, commits and pushes to origin/main, then creates a GitHub release (`<version>-android` / `<version>-ios`). Creating the release starts the store publish workflows. Also use when the user wants to promote the Android open testing build to production, raise a staged rollout, or release an iOS version that is approved or under review.
 ---
 
 # Release App
@@ -152,7 +152,9 @@ because the stores have to review the build first. It runs
   `20`, `10`, `5`, or `1`). To raise a staged rollout, run it again with a higher
   percentage, but only while open testing still has the same version.
 - **iOS:** releases the approved version that is in Pending Developer Release,
-  to all users. Apple can't cancel this.
+  to all users. Apple can't cancel this. If the version is still waiting for
+  review or in review, it is switched to automatic release instead, so it goes
+  live as soon as Apple approves it.
 
 If the user didn't say which platform, ask. Then run:
 
@@ -163,5 +165,5 @@ gh run list --workflow release-to-production.yml --limit 1
 
 Add `-f dry_run=true` to check a release without making it live. Wait for the
 run to finish before you report the result, and include the version from the
-log. If it fails, read the log before you retry. An iOS failure usually means the
-version hasn't been approved yet.
+log. If it fails, read the log before you retry. For iOS, the log also
+says whether the version was released or is set to release after approval.

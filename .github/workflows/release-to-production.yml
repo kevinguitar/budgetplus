@@ -1,17 +1,18 @@
 name: Release to Production
 
-# Manual only. Run this after a publish workflow has finished and the store has approved the build.
+# Manual only. Run this after a publish workflow has finished.
 # Android: promotes the current open testing (beta) release to production, without a rebuild.
 #          Run it again with a higher percentage to raise a staged rollout.
 # iOS:     releases the approved version that is in Pending Developer Release. Apple can't cancel this.
+#          If the version is still under review, sets it to release automatically once approved.
 on:
   workflow_dispatch:
     inputs:
       target:
         description: Which store(s) to release on
         type: choice
-        options: [android, ios, both]
-        default: android
+        options: [both, android, ios]
+        default: both
       android_rollout:
         description: Percentage of Android users who get the release
         type: choice
@@ -105,7 +106,7 @@ jobs:
           printf '%s' "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode > "$ASC_KEY_PATH"
           echo "ASC_KEY_PATH=$ASC_KEY_PATH" >> "$GITHUB_ENV"
 
-      - name: Release the approved version
+      - name: Release the version, now or once approved
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
