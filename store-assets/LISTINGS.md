@@ -55,7 +55,7 @@ notes stay in their existing locations and are not part of manual uploads.
   own terms (進階版 / 高级版 / プレミアム版 / 프리미엄; 记账, not 记帐). Every Premium
   feature in that summary should appear in Play descriptions; App Store descriptions keep as
   many as fit, in this order: no ads, 10 books, batch entry, currency conversion, themes,
-  longer periods. All products share the same text per locale.
+  longer search periods. All products share the same text per locale.
 
 ## Check and preview
 

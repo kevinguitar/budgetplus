@@ -31,7 +31,7 @@ One book, shared with the people in your life. Budget+ helps you organize everyd
 • Book owners can remove members and decide whether members may edit the book name, categories, currency and all records.
 
 <b>Pick your period</b>
-• View today, this week, this month, last month or a date range. Overview ranges over one month require Premium.
+• View today, this week, this month, last month or a date range of any length.
 
 <b>Find that expense</b>
 • Search notes or categories; filter by income, expense, category and author. Free search covers the past month; Premium adds more date ranges.
@@ -58,8 +58,8 @@ One book, shared with the people in your life. Budget+ helps you organize everyd
 • Automatically convert between your book and preferred currencies as you enter amounts. Switch the overview's display currency for a familiar view of travel costs.
 Online rates are for reference and may differ from bank or card rates. If a rate is unavailable, record in the book currency.
 
-<b>Review longer periods (Premium)</b>
-• Review more than a month at once. Search the past 6 months, past year or a custom period.
+<b>Search longer periods (Premium)</b>
+• Search the past 6 months, past year or a custom period to find older income and expenses.
 
 <b>Export your selected period</b>
 • Export all records in the period as CSV for Excel, including date, note, amount, type, category and author.
@@ -72,4 +72,4 @@ Online rates are for reference and may differ from bank or card rates. If a rate
 
 <b>Free and Premium</b>
 • Free includes ads and one book you create or join, for solo or shared tracking.
-• Premium removes ads and adds up to 10 books in total, batch entry, currency conversion, more themes, custom colors and longer review and search periods. See the app for plans and prices.
+• Premium removes ads and adds up to 10 books in total, batch entry, currency conversion, more themes, custom colors and longer search periods. See the app for plans and prices.
