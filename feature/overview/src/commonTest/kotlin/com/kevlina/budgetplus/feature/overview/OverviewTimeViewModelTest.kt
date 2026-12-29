@@ -1,13 +1,7 @@
 package com.kevlina.budgetplus.feature.overview
 
-import budgetplus.core.common.generated.resources.Res
-import budgetplus.core.common.generated.resources.overview_exceed_max_period
-import com.kevlina.budgetplus.core.common.fixtures.FakeSnackbarSender
-import com.kevlina.budgetplus.core.common.fixtures.FakeTracker
-import com.kevlina.budgetplus.core.common.nav.NavController
 import com.kevlina.budgetplus.core.common.now
 import com.kevlina.budgetplus.core.data.BookRepo
-import com.kevlina.budgetplus.core.data.fixtures.FakeAuthManager
 import com.kevlina.budgetplus.core.data.fixtures.FakeBookRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakePreference
 import com.kevlina.budgetplus.core.data.fixtures.FakeRecordsObserver
@@ -56,25 +50,17 @@ class OverviewTimeViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
-    fun `WHEN the period is more than one month THEN make it one month`() = runTest {
+    fun `setting a period longer than one month keeps the full range`() = runTest {
         val recordsObserver = FakeRecordsObserver(timePeriodFlow = flowOf(oneDayPeriod))
-        val snackbarSender = FakeSnackbarSender()
-        val model = createModel(recordsObserver = recordsObserver, snackbarSender = snackbarSender)
-        model.setTimePeriod(
-            TimePeriod.Custom(
-                from = LocalDate.now(),
-                until = LocalDate.now().plus(3, DateTimeUnit.MONTH)
-            )
+        val model = createModel(recordsObserver = recordsObserver)
+        val period = TimePeriod.Custom(
+            from = LocalDate.now(),
+            until = LocalDate.now().plus(3, DateTimeUnit.MONTH)
         )
+        model.setTimePeriod(period)
 
-        assertEquals(Res.string.overview_exceed_max_period, snackbarSender.lastSentMessageRes)
         assertEquals(
-            listOf<Pair<String, TimePeriod>>(
-                bookId to TimePeriod.Custom(
-                    from = LocalDate.now(),
-                    until = LocalDate.now().plus(1, DateTimeUnit.MONTH)
-                )
-            ),
+            listOf<Pair<String, TimePeriod>>(bookId to period),
             recordsObserver.setTimePeriodCalls
         )
     }
@@ -175,15 +161,10 @@ class OverviewTimeViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
         recordsObserver: FakeRecordsObserver = FakeRecordsObserver(timePeriodFlow = flowOf(oneDayPeriod)),
         bookRepo: BookRepo = FakeBookRepo(currentBookId = bookId, book = Book(id = bookId)),
         preference: FakePreference = FakePreference(),
-        snackbarSender: FakeSnackbarSender = FakeSnackbarSender(),
     ): OverviewTimeViewModel {
         val model = OverviewTimeViewModel(
-            navController = NavController.preview,
             recordsObserver = recordsObserver,
             bookRepo = bookRepo,
-            authManager = FakeAuthManager(),
-            snackbarSender = snackbarSender,
-            tracker = FakeTracker(),
             preference = preference
         )
         backgroundScope.launch(testDispatcher) {

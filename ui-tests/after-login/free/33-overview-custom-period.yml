@@ -1,8 +1,7 @@
-# P4 — Premium user can open a custom overview period without the upsell
+# O9 — Free user can open the custom overview period picker
 appId: com.kevlina.budgetplus
 ---
 - runFlow: ../../common/setup-login.yml
-- runFlow: ../../common/seed-premium.yml
 - runFlow: ../../common/assert-on-record.yml
 - runFlow: ../../common/open-overview.yml
 # Open the custom date-range picker via the date-range row's calendar icon ("Select Date").
@@ -12,9 +11,6 @@ appId: com.kevlina.budgetplus
     visible:
       text: "Select dates"
     timeout: 15000
-# Premium: no "above one month" upsell is shown.
-- assertNotVisible:
-    text: "Unlock Premium to view records over a period longer than one month"
 # Dismiss the date-range picker and return to Record.
 - tapOn:
     text: "Cancel"

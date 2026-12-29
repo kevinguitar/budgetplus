@@ -153,7 +153,6 @@
     <string name="overview_period_week">本周</string>
     <string name="overview_period_month">本月</string>
     <string name="overview_period_last_month">上个月</string>
-    <string name="overview_exceed_max_period">解锁高级版以筛选大于一个月的账目</string>
     <string name="overview_sort_by_date">依日期排序</string>
     <string name="overview_sort_by_price">依金额排序</string>
     <string name="overview_balance">结余</string>

@@ -165,12 +165,8 @@ class OverviewViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
             navController = NavController.preview,
             bookRepo = bookRepo,
             timeModel = OverviewTimeViewModel(
-                navController = NavController.preview,
                 recordsObserver = recordsObserver,
                 bookRepo = bookRepo,
-                authManager = authManager,
-                snackbarSender = FakeSnackbarSender(),
-                tracker = tracker,
                 preference = preference,
             ),
             chartModeSettings = ChartModeSettings(
