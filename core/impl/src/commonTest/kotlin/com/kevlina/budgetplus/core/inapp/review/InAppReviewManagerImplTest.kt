@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import com.kevlina.budgetplus.core.common.fixtures.FakeSnackbarSender
 import com.kevlina.budgetplus.core.common.fixtures.FakeTracker
 import com.kevlina.budgetplus.core.data.fixtures.FakePreference
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -30,18 +31,23 @@ class InAppReviewManagerImplTest {
     }
 
     @Test
-    fun `WHEN we requested the review less than 4 months ago THEN is not eligible for review`() = runTest {
+    fun `WHEN the user rejected less than 4 months ago THEN is not eligible for review`() = runTest {
         assertFalse(createReviewManager(lastRequestedDaysAgo = 120).isEligibleForReview())
     }
 
     @Test
-    fun `WHEN we requested the review more than 4 months ago THEN is eligible again`() = runTest {
+    fun `WHEN the user rejected more than 4 months ago THEN is eligible again`() = runTest {
         assertTrue(createReviewManager(lastRequestedDaysAgo = 124).isEligibleForReview())
     }
 
     @Test
-    fun `WHEN the user answered before we remembered the time THEN is eligible again`() = runTest {
-        assertTrue(createReviewManager(hasLegacyAnswer = true).isEligibleForReview())
+    fun `WHEN the user rejected before we remembered the time THEN is eligible again`() = runTest {
+        assertTrue(createReviewManager(hasLegacyRejection = true).isEligibleForReview())
+    }
+
+    @Test
+    fun `WHEN the user accepted more than 4 months ago THEN is not eligible for review`() = runTest {
+        assertFalse(createReviewManager(lastRequestedDaysAgo = 124, hasAccepted = true).isEligibleForReview())
     }
 
     @Test
@@ -49,6 +55,7 @@ class InAppReviewManagerImplTest {
         val reviewManager = createReviewManager()
         reviewManager.launchReviewFlow()
         assertEquals("inapp_review_accepted", tracker.lastEventName)
+        assertEquals(true, preference.of(reviewManager.hasAcceptedKey).first())
         assertFalse(reviewManager.isEligibleForReview())
     }
 
@@ -78,28 +85,35 @@ class InAppReviewManagerImplTest {
     }
 
     private val tracker = FakeTracker()
+    private lateinit var preference: FakePreference
 
     private fun daysAgo(days: Int): Long = (Clock.System.now() - days.days).epochSeconds
 
     private fun TestScope.createReviewManager(
         installedDaysAgo: Int = 200,
         lastRequestedDaysAgo: Int? = null,
-        hasLegacyAnswer: Boolean = false,
+        hasLegacyRejection: Boolean = false,
+        hasAccepted: Boolean = false,
         launcher: InAppReviewLauncher = InAppReviewLauncher { true },
-    ) = InAppReviewManagerImpl(
-        inAppReviewLauncher = launcher,
-        snackbarSender = FakeSnackbarSender(),
-        tracker = tracker,
+    ): InAppReviewManagerImpl {
         preference = FakePreference {
             set(longPreferencesKey("firstInitDatetime"), daysAgo(installedDaysAgo))
             if (lastRequestedDaysAgo != null) {
                 set(longPreferencesKey("lastReviewRequestedDatetime"), daysAgo(lastRequestedDaysAgo))
             }
-            if (hasLegacyAnswer) {
+            if (hasLegacyRejection) {
                 set(booleanPreferencesKey("hasRejectedBefore"), true)
+            }
+            if (hasAccepted) {
                 set(booleanPreferencesKey("hasRequestedBefore"), true)
             }
-        },
-        appScope = backgroundScope,
-    )
+        }
+        return InAppReviewManagerImpl(
+            inAppReviewLauncher = launcher,
+            snackbarSender = FakeSnackbarSender(),
+            tracker = tracker,
+            preference = preference,
+            appScope = backgroundScope,
+        )
+    }
 }
