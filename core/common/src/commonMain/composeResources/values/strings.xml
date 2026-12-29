@@ -160,7 +160,6 @@
     <string name="overview_period_week">1W</string>
     <string name="overview_period_month">1M</string>
     <string name="overview_period_last_month">LM</string>
-    <string name="overview_exceed_max_period">Unlock Premium to view records over a period longer than one month</string>
     <string name="overview_sort_by_date">Sort by date</string>
     <string name="overview_sort_by_price">Sort by amount</string>
     <string name="overview_balance">Balance</string>

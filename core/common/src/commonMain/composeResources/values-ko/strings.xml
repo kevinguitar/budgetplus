@@ -153,7 +153,6 @@
     <string name="overview_period_week">이번 주</string>
     <string name="overview_period_month">이번 달</string>
     <string name="overview_period_last_month">지난 달</string>
-    <string name="overview_exceed_max_period">프리미엄으로 한 달보다 긴 기간의 기록을 조회하세요</string>
     <string name="overview_sort_by_date">날짜순 정렬</string>
     <string name="overview_sort_by_price">금액순 정렬</string>
     <string name="overview_balance">잔액</string>

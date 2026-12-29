@@ -5,8 +5,8 @@ Auth and Firestore emulators. All applicable flows run on every CI PR.
 
 | Platform | Login | Free | Premium | CI device |
 |---|---:|---:|---:|---|
-| Android | 5 | 38 | 10 | API 34, `google_apis`, x86_64 |
-| iOS | 5 | 38 | 10 | iPhone 17 Pro simulator; first available iPhone as fallback |
+| Android | 5 | 39 | 9 | API 34, `google_apis`, x86_64 |
+| iOS | 5 | 39 | 9 | iPhone 17 Pro simulator; first available iPhone as fallback |
 
 Counts describe implemented coverage, not the result of a particular run.
 
@@ -54,7 +54,7 @@ Flow names below correspond to `.yml` files in each suite directory.
 | Notifications | `09-notification-permission` | Grant permission if prompted after adding a record; prompt is optional. |
 | Books | `10-book-dropdown`, `11-book-limit-paywall`, `12-invite` | Book menu, free-tier book limit, native invitation share sheet. |
 | Categories | `20-category-add`, `21-category-duplicate`, `22-category-unsaved-guard` | Save a category, reject duplicates, confirm leaving unsaved changes. |
-| Overview | `30-overview-basics`, `31-overview-mode-drill`, `32-overview-export` | Totals, period/type controls, category drill-down, CSV confirmation (cancelled). |
+| Overview | `30-overview-basics`, `31-overview-mode-drill`, `32-overview-export`, `33-overview-custom-period` | Totals, period/type controls, category drill-down, CSV confirmation (cancelled), custom date-range picker. |
 | Records | `40-record-edit`, `41-record-duplicate`, `42-record-delete`, `43-record-sort`, `44-record-multi-select-delete` | Edit, duplicate, delete, sort, check singular/plural delete confirmations, and delete two selected records while leaving a third. |
 | Search | `50-search-basics`, `51-search-period-gate` | Search controls; title shows no sum before results and a sum after; Past Month allowed, Past 6 Months paywalled. |
 | Members | `60-settings-members`, `61-settings-rename-user` | Owner shown; renamed user verified in Members. |
@@ -75,7 +75,6 @@ Each flow runs login setup and premium seeding before its assertions.
 | `01-no-banner-ad` | Banner area absent. |
 | `02-no-interstitial` | Add seven records without an interstitial; banner remains absent. |
 | `03-create-additional-book` | Create a second book without a paywall, then switch back. |
-| `04-overview-custom-period` | Custom date-range picker opens without an upsell. |
 | `05-search-premium-periods` | Past 6 Months selectable without a paywall. |
 | `06-preferred-currency` | Change preferred currency to Euro, then restore. |
 | `07-premium-color-tones` | Save Barbie and Ken, reopen to verify, restore Milk Tea. |
@@ -87,7 +86,7 @@ Each flow runs login setup and premium seeding before its assertions.
 
 - RevenueCat initialization is skipped. Gate flows verify the real Unlock Premium
   route through a test-only header/Back control, not SDK paywall content or purchases.
-- Category rename/delete/reorder, the free custom-period upsell, the free preferred-
+- Category rename/delete/reorder, picking a custom overview range, the free preferred-
   currency gate, calculator-button/chart-mode dropdowns, and account deletion have
   no dedicated flows.
 - The internal Push Notifications admin tool is not covered.

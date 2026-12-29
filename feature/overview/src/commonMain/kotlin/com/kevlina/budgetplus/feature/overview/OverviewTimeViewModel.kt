@@ -3,15 +3,7 @@ package com.kevlina.budgetplus.feature.overview
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import budgetplus.core.common.generated.resources.Res
-import budgetplus.core.common.generated.resources.cta_go
-import budgetplus.core.common.generated.resources.overview_exceed_max_period
-import com.kevlina.budgetplus.core.common.SnackbarSender
-import com.kevlina.budgetplus.core.common.Tracker
 import com.kevlina.budgetplus.core.common.mapState
-import com.kevlina.budgetplus.core.common.nav.BookDest
-import com.kevlina.budgetplus.core.common.nav.NavController
-import com.kevlina.budgetplus.core.data.AuthManager
 import com.kevlina.budgetplus.core.data.BookRepo
 import com.kevlina.budgetplus.core.data.RecordsObserver
 import com.kevlina.budgetplus.core.data.local.Preference
@@ -29,12 +21,8 @@ import kotlinx.datetime.plus
 
 @Inject
 class OverviewTimeViewModel(
-    private val navController: NavController<BookDest>,
     private val recordsObserver: RecordsObserver,
     private val bookRepo: BookRepo,
-    private val authManager: AuthManager,
-    private val tracker: Tracker,
-    private val snackbarSender: SnackbarSender,
     private val preference: Preference,
 ) : ViewModel() {
 
@@ -60,29 +48,7 @@ class OverviewTimeViewModel(
 
     fun setTimePeriod(timePeriod: TimePeriod, isCustomized: Boolean = false) {
         val bookId = bookRepo.currentBookId ?: return
-        val isAboveOneMonth = timePeriod.from < timePeriod.until.minus(1, DateTimeUnit.MONTH)
-        val period = if (!authManager.isPremium.value && isAboveOneMonth) {
-            tracker.logEvent("overview_exceed_max_period")
-            viewModelScope.launch {
-                snackbarSender.send(
-                    message = Res.string.overview_exceed_max_period,
-                    actionLabel = Res.string.cta_go,
-                    action = {
-                        navController.navigate(BookDest.UnlockPremium)
-                        tracker.logEvent("overview_exceed_max_period_unlock")
-                    }
-                )
-            }
-
-            TimePeriod.Custom(
-                from = timePeriod.from,
-                until = timePeriod.from.plus(1, DateTimeUnit.MONTH)
-            )
-        } else {
-            timePeriod
-        }
-
-        recordsObserver.setTimePeriod(bookId, period)
+        recordsObserver.setTimePeriod(bookId, timePeriod)
 
         if (isCustomized) {
             viewModelScope.launch {

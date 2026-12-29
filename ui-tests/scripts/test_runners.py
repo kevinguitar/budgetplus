@@ -330,7 +330,7 @@ class RunnerTests(unittest.TestCase):
         result, _, _ = self.run_suite("ios", "premium", MOCK_NO_REPORT="1")
         self.assertNotEqual(result.returncode, 0)
         reports = list((self.directory / "reports").rglob("report.xml"))
-        self.assertEqual(len(reports), 10)
+        self.assertEqual(len(reports), 9)
         self.assertTrue(all(ET.parse(path).getroot().get("errors") == "1" for path in reports))
 
     def test_recovered_retry_preserves_both_attempts_without_duplicate_reports(self):
@@ -351,7 +351,7 @@ class RunnerTests(unittest.TestCase):
                 attempts = sorted(flow_dir.glob("attempts/*/*/maestro.xml"))
                 self.assertEqual(len(attempts), 2)
                 self.assertEqual([ET.parse(path).getroot().get("failures") for path in attempts], ["1", "0"])
-                self.assertEqual(len(list(output.rglob("report.xml"))), 10)
+                self.assertEqual(len(list(output.rglob("report.xml"))), 9)
                 if platform == "android":
                     clears = [call for call in commands if "clear" in call]
                     self.assertEqual(len(clears), 2)  # Initial suite + clean retry.

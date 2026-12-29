@@ -153,7 +153,6 @@
     <string name="overview_period_week">今週</string>
     <string name="overview_period_month">今月</string>
     <string name="overview_period_last_month">先月</string>
-    <string name="overview_exceed_max_period">1か月を超える期間の記録を表示するには、プレミアム版をご利用ください</string>
     <string name="overview_sort_by_date">日付で並べ替える</string>
     <string name="overview_sort_by_price">金額で並べ替える</string>
     <string name="overview_balance">残高</string>
