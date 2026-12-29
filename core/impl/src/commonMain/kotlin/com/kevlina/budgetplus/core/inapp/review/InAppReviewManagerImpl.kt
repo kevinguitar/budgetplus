@@ -1,5 +1,6 @@
 package com.kevlina.budgetplus.core.inapp.review
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.kevlina.budgetplus.core.common.AppCoroutineScope
 import com.kevlina.budgetplus.core.common.Logger
@@ -23,8 +24,9 @@ import kotlin.time.Instant
 
 /**
  *  Controls when to ask the user for a review. We only ask after the user has used the app for more
- *  than [INSTALL_DAYS_MIN] days. Once they answer, whether they accept or reject, we won't ask again
- *  for [REQUEST_INTERVAL_DAYS] days.
+ *  than [INSTALL_DAYS_MIN] days. If they reject, we won't ask again for [REQUEST_INTERVAL_DAYS] days.
+ *  If they accept, we never ask again. The stores don't tell us whether the user left a review, so
+ *  accepting is the closest signal we have.
  */
 @ContributesBinding(AppScope::class)
 internal class InAppReviewManagerImpl(
@@ -36,6 +38,9 @@ internal class InAppReviewManagerImpl(
 ) : InAppReviewManager {
 
     private val now get() = LocalDateTime.now().toInstant(TimeZone.UTC)
+
+    internal val hasAcceptedKey = booleanPreferencesKey("hasRequestedBefore")
+    private val hasAccepted = preference.of(hasAcceptedKey)
 
     internal val lastRequestedDatetimeKey = longPreferencesKey("lastReviewRequestedDatetime")
     private val lastRequestedDatetime = preference.of(lastRequestedDatetimeKey)
@@ -52,6 +57,8 @@ internal class InAppReviewManagerImpl(
     }
 
     override suspend fun isEligibleForReview(): Boolean {
+        if (hasAccepted.first() == true) return false
+
         val initDatetime = Instant.fromEpochSeconds(firstInitDatetime.first() ?: 0)
         if (now - initDatetime <= INSTALL_DAYS_MIN.days) return false
 
@@ -70,7 +77,7 @@ internal class InAppReviewManagerImpl(
         try {
             if (inAppReviewLauncher.launchReviewFlow()) {
                 tracker.logEvent("inapp_review_accepted")
-                updateLastRequestedDatetime()
+                preference.update(hasAcceptedKey, true)
             }
         } catch (e: Exception) {
             snackbarSender.sendError(e)
@@ -80,11 +87,7 @@ internal class InAppReviewManagerImpl(
 
     override fun rejectReviewing() {
         tracker.logEvent("inapp_review_rejected")
-        appScope.launch { updateLastRequestedDatetime() }
-    }
-
-    private suspend fun updateLastRequestedDatetime() {
-        preference.update(lastRequestedDatetimeKey, now.epochSeconds)
+        appScope.launch { preference.update(lastRequestedDatetimeKey, now.epochSeconds) }
     }
 
     companion object {
