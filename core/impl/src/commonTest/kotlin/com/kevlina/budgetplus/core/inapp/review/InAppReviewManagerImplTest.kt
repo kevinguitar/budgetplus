@@ -85,28 +85,26 @@ class InAppReviewManagerImplTest {
     }
 
     private val tracker = FakeTracker()
-    private lateinit var preference: FakePreference
+    private val preference = FakePreference()
 
     private fun daysAgo(days: Int): Long = (Clock.System.now() - days.days).epochSeconds
 
-    private fun TestScope.createReviewManager(
+    private suspend fun TestScope.createReviewManager(
         installedDaysAgo: Int = 200,
         lastRequestedDaysAgo: Int? = null,
         hasLegacyRejection: Boolean = false,
         hasAccepted: Boolean = false,
         launcher: InAppReviewLauncher = InAppReviewLauncher { true },
     ): InAppReviewManagerImpl {
-        preference = FakePreference {
-            set(longPreferencesKey("firstInitDatetime"), daysAgo(installedDaysAgo))
-            if (lastRequestedDaysAgo != null) {
-                set(longPreferencesKey("lastReviewRequestedDatetime"), daysAgo(lastRequestedDaysAgo))
-            }
-            if (hasLegacyRejection) {
-                set(booleanPreferencesKey("hasRejectedBefore"), true)
-            }
-            if (hasAccepted) {
-                set(booleanPreferencesKey("hasRequestedBefore"), true)
-            }
+        preference.update(longPreferencesKey("firstInitDatetime"), daysAgo(installedDaysAgo))
+        if (lastRequestedDaysAgo != null) {
+            preference.update(longPreferencesKey("lastReviewRequestedDatetime"), daysAgo(lastRequestedDaysAgo))
+        }
+        if (hasLegacyRejection) {
+            preference.update(booleanPreferencesKey("hasRejectedBefore"), true)
+        }
+        if (hasAccepted) {
+            preference.update(booleanPreferencesKey("hasRequestedBefore"), true)
         }
         return InAppReviewManagerImpl(
             inAppReviewLauncher = launcher,
