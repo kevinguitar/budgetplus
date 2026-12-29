@@ -28,4 +28,8 @@ dependencies {
     implementation(projects.shared)
 
     baselineProfile(projects.benchmark)
+
+    constraints {
+        implementation(libs.android.navigation.event)
+    }
 }
