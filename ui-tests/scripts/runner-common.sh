@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 
 # Sourced by platform runners. These helpers need no device/build.
+
+# Free flows numbered below this run in free-a, the rest in free-b. Chosen from CI
+# timings to even out the iOS shards, which decide the total CI time: splitting at 50
+# left free-a at ~61-80 min vs ~47-65 min for free-b. Rebalance when flows are added.
+FREE_SHARD_BOUNDARY=43
+
 initialize_maestro_run() {
   UI_TEST_RUN_ID=${UI_TEST_RUN_ID:-$(date -u +%Y%m%dT%H%M%S)-$$}
   MAESTRO_FLOW_ATTEMPTS=${MAESTRO_FLOW_ATTEMPTS:-2}
