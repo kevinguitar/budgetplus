@@ -13,14 +13,14 @@ jobs:
       matrix:
         # Keep each emulator short-lived: the full free suite lost runners after
         # 43–50 minutes and showed QEMU hangs as graphics buffers accumulated.
-        # Observed wall times: 6 / 30 / 24 / 22 min; allow setup/retry variance.
+        # Expected wall times: 6 / 22 / 25 / 18 min; allow setup/retry variance.
         include:
           - shard: login
             timeout: 15
           - shard: free-a
             timeout: 45
           - shard: free-b
-            timeout: 40
+            timeout: 45
           - shard: premium
             timeout: 35
     permissions:

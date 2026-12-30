@@ -22,8 +22,8 @@ source "$ROOT_DIR/ui-tests/scripts/runner-common.sh"
 # emulators:exec (which runs its command through /bin/sh and only uses $1). Accepts:
 #   login   – ui-tests/login
 #   free    – ui-tests/after-login/free
-#   free-a  – free flows numbered < 50
-#   free-b  – free flows numbered >= 50
+#   free-a  – free flows numbered < FREE_SHARD_BOUNDARY (runner-common.sh)
+#   free-b  – free flows numbered >= FREE_SHARD_BOUNDARY
 #   premium – ui-tests/after-login/premium
 #   all     – every suite (default; used for local runs)
 SHARD="${SHARD:-all}"
@@ -392,7 +392,7 @@ run_suite_dir() {
       num=$(basename "$flow")
       num=${num%%-*}
       num=$((10#$num))
-      if [[ "$SHARD" == "free-a" && "$num" -ge 50 ]] || [[ "$SHARD" == "free-b" && "$num" -lt 50 ]]; then
+      if [[ "$SHARD" == "free-a" && "$num" -ge "$FREE_SHARD_BOUNDARY" ]] || [[ "$SHARD" == "free-b" && "$num" -lt "$FREE_SHARD_BOUNDARY" ]]; then
         continue
       fi
     fi
