@@ -14,6 +14,7 @@ import com.kevlina.budgetplus.feature.record.card.RecordCardState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 
 @Stable
 data class SearchState(
@@ -38,7 +39,9 @@ data class SearchFilterState(
     val categoryGrid: CategoriesGridState,
     val selectCategory: (SearchCategory) -> Unit,
     val period: StateFlow<SearchPeriod>,
+    val customPeriod: StateFlow<SearchPeriod.Custom?>,
     val selectPeriod: (SearchPeriod) -> Unit,
+    val isPremium: StateFlow<Boolean>,
     val author: StateFlow<User?>,
     val allAuthors: StateFlow<List<User>>,
     val selectAuthor: (User?) -> Unit,
@@ -57,7 +60,9 @@ data class SearchFilterState(
                 categoryGrid = CategoriesGridState.preview,
                 selectCategory = { category.value = it },
                 period = period,
+                customPeriod = MutableStateFlow(null),
                 selectPeriod = { period.value = it },
+                isPremium = MutableStateFlow(false),
                 author = author,
                 allAuthors = MutableStateFlow(
                     listOf(
@@ -116,6 +121,8 @@ sealed interface SearchPeriod {
     data object PastMonth : SearchPeriod
     data object PastHalfYear : SearchPeriod
     data object PastYear : SearchPeriod
+
+    @Serializable
     data class Custom(val from: LocalDate, val until: LocalDate) : SearchPeriod {
         companion object {
             val Unselected = Custom(LocalDate.now(), LocalDate.now())

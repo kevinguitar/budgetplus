@@ -12,6 +12,7 @@ import com.kevlina.budgetplus.core.common.nav.NavController
 import com.kevlina.budgetplus.core.data.fixtures.FakeAuthManager
 import com.kevlina.budgetplus.core.data.fixtures.FakeBookRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeCurrencyExchangeRepo
+import com.kevlina.budgetplus.core.data.fixtures.FakePreference
 import com.kevlina.budgetplus.core.data.fixtures.FakeRecordRepo
 import com.kevlina.budgetplus.core.data.fixtures.FakeUserRepo
 import com.kevlina.budgetplus.core.data.remote.Author
@@ -26,6 +27,7 @@ import com.kevlina.budgetplus.feature.search.ui.SearchPeriod
 import com.kevlina.budgetplus.feature.search.ui.SearchResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -278,6 +280,42 @@ class SearchViewModelTest : BaseTest(
     }
 
     @Test
+    fun `past month is selected by default while the custom period is restored`() = runTest {
+        val authManager = FakeAuthManager(user = me, isPremium = true)
+        createModel(authManager = authManager).state.filter.selectPeriod(customPeriod)
+
+        val filter = createModel(authManager = authManager).state.filter
+
+        assertEquals(SearchPeriod.PastMonth, filter.period.value)
+        assertEquals(customPeriod, filter.customPeriod.first { it != null })
+    }
+
+    @Test
+    fun `selecting a preset period keeps the stored custom period`() = runTest {
+        val filter = createModel(authManager = FakeAuthManager(user = me, isPremium = true)).state.filter
+        filter.selectPeriod(customPeriod)
+        filter.selectPeriod(SearchPeriod.PastYear)
+
+        assertEquals(SearchPeriod.PastYear, filter.period.value)
+        assertEquals(customPeriod, filter.customPeriod.first { it != null })
+    }
+
+    @Test
+    fun `custom period is only restored for premium users`() = runTest {
+        createModel(authManager = FakeAuthManager(user = me, isPremium = true))
+            .state.filter.selectPeriod(customPeriod)
+
+        val authManager = FakeAuthManager(user = me, isPremium = false)
+        createModel(authManager = authManager).state.filter.customPeriod.test {
+            assertNull(awaitItem())
+            expectNoEvents()
+
+            authManager.isPremium.value = true
+            assertEquals(customPeriod, awaitItem())
+        }
+    }
+
+    @Test
     fun `allAuthors resolves the book authors`() = runTest {
         val model = createModel(
             bookRepo = FakeBookRepo(
@@ -367,6 +405,7 @@ class SearchViewModelTest : BaseTest(
 
     private val searchQueryClient = FakeSearchQueryClient()
     private val tracker = FakeTracker()
+    private val preference = FakePreference()
     private val navController = NavController<BookDest>(startRoot = BottomNavTab.Add.root)
     private val currencyExchangeRepo = FakeCurrencyExchangeRepo(
         preferredCurrencyCode = "TWD",
@@ -394,6 +433,7 @@ class SearchViewModelTest : BaseTest(
             recordRepo = FakeRecordRepo,
             userRepo = FakeUserRepo(users = listOf(me, someoneElse).associateBy { it.id }),
             tracker = tracker,
+            preference = preference,
             navController = navController,
             categoriesVm = CategoriesViewModel(bookRepo = bookRepo),
         )
@@ -401,5 +441,10 @@ class SearchViewModelTest : BaseTest(
 
     private companion object {
         const val BOOK_ID = "book_id"
+
+        val customPeriod = SearchPeriod.Custom(
+            from = LocalDate(2026, 12, 2),
+            until = LocalDate(2026, 12, 20),
+        )
     }
 }
