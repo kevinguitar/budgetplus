@@ -44,6 +44,8 @@ internal fun SearchFilter(
     val type by state.type.collectAsStateWithLifecycle()
     val category by state.category.collectAsStateWithLifecycle()
     val period = state.period.collectAsStateWithLifecycle().value
+    val customPeriod = state.customPeriod.collectAsStateWithLifecycle().value
+    val isPremium by state.isPremium.collectAsStateWithLifecycle()
     val author by state.author.collectAsStateWithLifecycle()
     val allAuthors by state.allAuthors.collectAsStateWithLifecycle()
     val showAuthorSelector = allAuthors.size > 1
@@ -172,6 +174,7 @@ internal fun SearchFilter(
                 SearchPeriodCell(
                     period = SearchPeriod.PastMonth,
                     isSelected = period == SearchPeriod.PastMonth,
+                    isPremium = isPremium,
                     onClick = {
                         isPeriodPickerShown = false
                         state.selectPeriod(SearchPeriod.PastMonth)
@@ -180,6 +183,7 @@ internal fun SearchFilter(
                 SearchPeriodCell(
                     period = SearchPeriod.PastHalfYear,
                     isSelected = period == SearchPeriod.PastHalfYear,
+                    isPremium = isPremium,
                     onClick = {
                         isPeriodPickerShown = false
                         state.selectPeriod(SearchPeriod.PastHalfYear)
@@ -188,15 +192,26 @@ internal fun SearchFilter(
                 SearchPeriodCell(
                     period = SearchPeriod.PastYear,
                     isSelected = period == SearchPeriod.PastYear,
+                    isPremium = isPremium,
                     onClick = {
                         isPeriodPickerShown = false
                         state.selectPeriod(SearchPeriod.PastYear)
                     }
                 )
                 SearchPeriodCell(
-                    period = (period as? SearchPeriod.Custom) ?: SearchPeriod.Custom.Unselected,
+                    period = customPeriod ?: SearchPeriod.Custom.Unselected,
                     isSelected = period is SearchPeriod.Custom,
-                    onClick = { isCustomDateRangePickerShown = true }
+                    isPremium = isPremium,
+                    onClick = {
+                        if (customPeriod == null) {
+                            isCustomDateRangePickerShown = true
+                        } else {
+                            isPeriodPickerShown = false
+                            state.selectPeriod(customPeriod)
+                        }
+                    },
+                    // There is nothing to edit until a custom period is picked
+                    onEdit = customPeriod?.let { { isCustomDateRangePickerShown = true } }
                 )
             }
         }
@@ -204,8 +219,8 @@ internal fun SearchFilter(
 
     if (isCustomDateRangePickerShown) {
         DateRangePickerDialog(
-            startDate = (period as? SearchPeriod.Custom)?.from,
-            endDate = (period as? SearchPeriod.Custom)?.until,
+            startDate = customPeriod?.from,
+            endDate = customPeriod?.until,
             onDismiss = { isCustomDateRangePickerShown = false },
             onRangePicked = { from, until ->
                 isCustomDateRangePickerShown = false

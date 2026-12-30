@@ -1,6 +1,7 @@
 package com.kevlina.budgetplus.feature.search
 
 import androidx.compose.runtime.snapshotFlow
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kevlina.budgetplus.core.common.MutableEventFlow
@@ -14,6 +15,7 @@ import com.kevlina.budgetplus.core.data.BookRepo
 import com.kevlina.budgetplus.core.data.CurrencyExchangeRepo
 import com.kevlina.budgetplus.core.data.RecordRepo
 import com.kevlina.budgetplus.core.data.UserRepo
+import com.kevlina.budgetplus.core.data.local.Preference
 import com.kevlina.budgetplus.core.data.remote.Record
 import com.kevlina.budgetplus.core.data.remote.User
 import com.kevlina.budgetplus.feature.category.pills.CategoriesViewModel
@@ -38,8 +40,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @AssistedInject
@@ -52,12 +57,28 @@ class SearchViewModel(
     private val recordRepo: RecordRepo,
     private val userRepo: UserRepo,
     private val tracker: Tracker,
+    private val preference: Preference,
     val navController: NavController<BookDest>,
     categoriesVm: CategoriesViewModel,
 ) : ViewModel() {
 
     private val type = MutableStateFlow(params.type)
     private val author = MutableStateFlow<User?>(null)
+
+    private val customPeriodKey = stringPreferencesKey("searchCustomPeriod")
+
+    /**
+     *  The last custom period picked by the user, or null when there is none or the user isn't premium.
+     */
+    private val customPeriod: StateFlow<SearchPeriod.Custom?> = authManager.isPremium
+        .flatMapLatest { isPremium ->
+            if (isPremium) {
+                preference.of(customPeriodKey, SearchPeriod.Custom.serializer())
+            } else {
+                flowOf(null)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     private val searchResult = combine(
         searchRepo.dbResult,
@@ -149,7 +170,9 @@ class SearchViewModel(
             ),
             selectCategory = { searchRepo.category.value = it },
             period = searchRepo.period,
+            customPeriod = customPeriod,
             selectPeriod = ::selectPeriod,
+            isPremium = authManager.isPremium,
             author = author,
             allAuthors = allAuthors,
             selectAuthor = { author.value = it },
@@ -172,6 +195,12 @@ class SearchViewModel(
             return
         }
         searchRepo.period.value = period
+
+        if (period is SearchPeriod.Custom) {
+            viewModelScope.launch {
+                preference.update(customPeriodKey, SearchPeriod.Custom.serializer(), period)
+            }
+        }
     }
 
     private fun List<Record>.mapToStates(): List<RecordCardState> =
