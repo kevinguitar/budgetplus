@@ -27,10 +27,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -87,17 +85,9 @@ internal class AuthManagerImpl(
         tracker.value.logEvent("user_renamed")
     }
 
-    override suspend fun saveSignInName(userId: String, name: String) {
-        authState.updateCurrentUserProfile(displayName = name)
-        // The user is stored by the auth state change, which could come after the sign in completes.
-        val user = withTimeoutOrNull(5.seconds) {
-            userState.first { it?.id == userId }
-        }
-        if (user == null) {
-            Logger.w("The signed in user isn't stored in time, its name is only saved in Firebase Auth.")
-            return
-        }
-        updateUser(user = user.copy(name = name), newName = name)
+    override suspend fun saveSignInName(name: String) {
+        val user = authState.updateCurrentUserProfile(displayName = name)
+        updateUser(user = user, newName = name)
     }
 
     override suspend fun markPremium(isPremium: Boolean) {

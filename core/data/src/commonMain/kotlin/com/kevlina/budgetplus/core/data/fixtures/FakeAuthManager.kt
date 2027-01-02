@@ -22,7 +22,7 @@ class FakeAuthManager(
         error("Not yet implemented")
     }
 
-    override suspend fun saveSignInName(userId: String, name: String) {
+    override suspend fun saveSignInName(name: String) {
         error("Not yet implemented")
     }
 

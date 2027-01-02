@@ -83,7 +83,7 @@ class CommonAuthViewModel(
             val result = auth.signInWithCredential(credential)
             val user = result.user
             if (user != null && user.displayName.isNullOrBlank() && !fullName.isNullOrBlank()) {
-                saveSignInName(userId = user.uid, name = fullName)
+                saveSignInName(fullName)
             }
             onLoginCompleted(result, method = "apple")
         } catch (e: Exception) {
@@ -93,9 +93,9 @@ class CommonAuthViewModel(
         }
     }
 
-    private suspend fun saveSignInName(userId: String, name: String) {
+    private suspend fun saveSignInName(name: String) {
         try {
-            authManager.saveSignInName(userId = userId, name = name)
+            authManager.saveSignInName(name)
         } catch (e: Exception) {
             // The user is signed in already, they can still rename themselves.
             Logger.e(e, "Failed to save the sign in name")

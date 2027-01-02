@@ -17,7 +17,7 @@ interface AuthManager {
     /**
      *  Saves the [name] provided by the sign in provider, when Firebase Auth doesn't get it by itself.
      */
-    suspend fun saveSignInName(userId: String, name: String)
+    suspend fun saveSignInName(name: String)
 
     suspend fun markPremium(isPremium: Boolean)
 

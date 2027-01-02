@@ -745,27 +745,44 @@ class AuthManagerImplTest {
     // -- saveSignInName tests --
 
     /**
-     * Apple provides the name outside of the token, so the auth state change saves the new user as
-     * anonymous. The sign in name could arrive while that update is still in progress.
+     * Apple provides the name outside of the token, so the auth state change updates the new user as
+     * anonymous. The sign in name is saved at about the same time, it must win in either order.
      */
     @Test
-    fun `saveSignInName replaces the anonymous name of a new user`() = runTest {
-        val authState = FakeAuthState()
+    fun `saveSignInName wins over the auth state change in progress`() = runTest {
+        val newUser = User(id = "user1", name = "Anonymous", createdOn = 1000L)
+        val authState = FakeAuthState().apply { currentUser = newUser }
         val userDbClient = FakeUserDbClient()
         val gate = CompletableDeferred<Unit>()
         userDbClient.getUserGate = gate
         val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
 
-        val saveJob = launch { manager.saveSignInName(userId = "user1", name = "王小明") }
-        testScheduler.runCurrent()
-        authState.authStateFlow.emit(User(id = "user1", name = "Anonymous", createdOn = 1000L))
-        testScheduler.runCurrent()
+        authState.authStateFlow.emit(newUser)
+        testScheduler.advanceUntilIdle()
+        val saveJob = launch { manager.saveSignInName("王小明") }
+        testScheduler.advanceUntilIdle()
         gate.complete(Unit)
         saveJob.join()
 
         assertEquals("王小明", authState.lastUpdatedDisplayName)
-        assertEquals("王小明", userDbClient.users["user1"]?.name)
         assertEquals("王小明", manager.userState.value?.name)
+        assertEquals("王小明", userDbClient.users["user1"]?.name)
+        assertEquals(1000L, userDbClient.users["user1"]?.createdOn)
+    }
+
+    @Test
+    fun `saveSignInName wins over a later auth state change`() = runTest {
+        val newUser = User(id = "user1", name = "Anonymous", createdOn = 1000L)
+        val authState = FakeAuthState().apply { currentUser = newUser }
+        val userDbClient = FakeUserDbClient()
+        val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+
+        manager.saveSignInName("王小明")
+        authState.authStateFlow.emit(newUser)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("王小明", manager.userState.value?.name)
+        assertEquals("王小明", userDbClient.users["user1"]?.name)
         assertEquals(1000L, userDbClient.users["user1"]?.createdOn)
     }
 

@@ -17,13 +17,16 @@ class FakeAuthState : AuthState {
     var lastUpdatedDisplayName: String? = null
         private set
 
+    var currentUser = User()
+
     override val authStateChanged: Flow<User?> = authStateFlow
 
     override suspend fun signOut() {
         signedOut = true
     }
 
-    override suspend fun updateCurrentUserProfile(displayName: String) {
+    override suspend fun updateCurrentUserProfile(displayName: String): User {
         lastUpdatedDisplayName = displayName
+        return currentUser.copy(name = displayName)
     }
 }

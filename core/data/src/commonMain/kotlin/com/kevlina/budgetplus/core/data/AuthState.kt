@@ -9,5 +9,8 @@ interface AuthState {
 
     suspend fun signOut()
 
-    suspend fun updateCurrentUserProfile(displayName: String)
+    /**
+     *  @return The signed in user with the new name.
+     */
+    suspend fun updateCurrentUserProfile(displayName: String): User
 }
