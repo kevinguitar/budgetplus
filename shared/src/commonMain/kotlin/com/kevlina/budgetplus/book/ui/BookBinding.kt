@@ -196,8 +196,6 @@ internal fun BookBinding(
                 dest = bubbleDest,
                 dismissBubble = vm.bubbleViewModel::dismissBubble
             )
-            // The users are all anonymous in the UI tests.
-            NamePrompt()
         }
 
         if (isEligibleForInterstitialAds) {

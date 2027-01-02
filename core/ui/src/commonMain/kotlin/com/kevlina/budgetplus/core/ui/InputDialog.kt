@@ -21,7 +21,6 @@ import com.kevlina.budgetplus.core.theme.ThemeColors
 fun InputDialog(
     currentInput: String? = null,
     title: String,
-    message: String? = null,
     placeholder: String? = null,
     buttonText: String,
     onButtonClicked: (String) -> Unit,
@@ -38,10 +37,6 @@ fun InputDialog(
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
-            if (message != null) {
-                Text(text = message)
-            }
 
             TextField(
                 state = input,

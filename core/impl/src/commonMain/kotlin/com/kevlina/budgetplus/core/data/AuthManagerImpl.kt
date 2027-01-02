@@ -12,7 +12,6 @@ import com.kevlina.budgetplus.core.common.UiTestFlags
 import com.kevlina.budgetplus.core.common.mapState
 import com.kevlina.budgetplus.core.data.local.Preference
 import com.kevlina.budgetplus.core.data.remote.User
-import com.kevlina.budgetplus.core.data.remote.isAnonymousName
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -95,10 +94,10 @@ internal class AuthManagerImpl(
             userState.first { it?.id == userId }
         }
         if (user == null) {
-            Logger.w("The signed in user isn't stored in time, its name will be saved on the next launch.")
+            Logger.w("The signed in user isn't stored in time, its name is only saved in Firebase Auth.")
             return
         }
-        updateUser(user.copy(name = name))
+        updateUser(user = user.copy(name = name), newName = name)
     }
 
     override suspend fun markPremium(isPremium: Boolean) {
@@ -178,8 +177,6 @@ internal class AuthManagerImpl(
             // Don't carry the fields of another account over, e.g. after switching accounts.
             val currentUser = storedUser?.takeIf { it.id == user.id }
             user.copy(
-                // Auth may not know the name, don't show the user as anonymous until the remote user is fetched.
-                name = user.name.takeUnless(::isAnonymousName) ?: currentUser?.name ?: user.name,
                 premium = currentUser?.premium,
                 createdOn = user.createdOn ?: currentUser?.createdOn,
                 lastActiveOn = Clock.System.now().toEpochMilliseconds(),
@@ -202,8 +199,7 @@ internal class AuthManagerImpl(
                     val currentUser = storedUser?.takeIf { it.id == user.id }
                     userWithExclusiveFields.copy(
                         name = newName
-                            // The name from Auth is better than an anonymous one.
-                            ?: remoteUser.name.takeUnless(::isAnonymousName)
+                            ?: remoteUser.name
                             ?: userWithExclusiveFields.name
                             ?: getString(Res.string.anonymous_user),
                         // In case that premium state get overridden by the stale server state.

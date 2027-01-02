@@ -300,7 +300,6 @@
     <string name="book_name_title">账本名称</string>
     <string name="book_name_placeholder">我的记账本</string>
     <string name="anonymous_user">匿名用户</string>
-    <string name="name_prompt_message">账本成员看到的您是“匿名用户”，请输入您的名称。</string>
     <string name="ads_not_available">暂无广告</string>
     <string name="fallback_error_message">出错了，请稍后再试</string>
     <string name="notification_permission_hint">如果您改变主意，请在设置中打开通知权限</string>

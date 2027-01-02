@@ -301,7 +301,6 @@
     <string name="book_name_title">帳本名稱</string>
     <string name="book_name_placeholder">我的帳本</string>
     <string name="anonymous_user">匿名用戶</string>
-    <string name="name_prompt_message">帳本成員看到的你是「匿名用戶」，請輸入你的名稱。</string>
     <string name="ads_not_available">暫時沒有廣告</string>
     <string name="fallback_error_message">發生錯誤，請稍後再試</string>
     <string name="notification_permission_hint">如改變主意，可在設定中開啟通知權限</string>
