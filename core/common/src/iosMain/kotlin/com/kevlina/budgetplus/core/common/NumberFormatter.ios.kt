@@ -5,6 +5,7 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterRoundHalfUp
+import platform.Foundation.localeWithLocaleIdentifier
 
 private val ratioFormat by lazy {
     NSNumberFormatter().apply {
@@ -37,6 +38,17 @@ private val priceFormatWithoutSeparator by lazy {
     }
 }
 
+private val expressionPriceFormat by lazy {
+    NSNumberFormatter().apply {
+        numberStyle = NSNumberFormatterDecimalStyle
+        locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+        minimumFractionDigits = 0u
+        maximumFractionDigits = 2u
+        roundingMode = NSNumberFormatterRoundHalfUp
+        usesGroupingSeparator = false
+    }
+}
+
 private val integerFormat by lazy {
     NSNumberFormatter().apply {
         locale = NSLocale.appLocale
@@ -54,6 +66,9 @@ actual fun CharSequence.parseToPrice(): Double {
 
 actual val Double.plainPriceString: String
     get() = priceFormatWithoutSeparator.stringFromNumber(NSNumber(this)) ?: this.toString()
+
+actual val Double.expressionPriceString: String
+    get() = expressionPriceFormat.stringFromNumber(NSNumber(this)) ?: this.toString()
 
 actual fun formatGroupedInteger(value: Long): String =
     integerFormat.stringFromNumber(NSNumber(long = value)) ?: value.toString()

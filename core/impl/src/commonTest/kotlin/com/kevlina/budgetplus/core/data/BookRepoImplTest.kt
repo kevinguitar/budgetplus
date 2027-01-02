@@ -20,14 +20,14 @@ import kotlin.test.assertTrue
 internal class BookRepoImplTest {
 
     @Test
-    fun `canEdit is true when Book#allowMembersEdit is null`() = runTest {
+    fun `canEdit is true when Book allowMembersEdit is null`() = runTest {
         val repo = createRepo(book = Book(allowMembersEdit = null))
         repo.bookState.filterNotNull().first()
         assertTrue(repo.canEdit)
     }
 
     @Test
-    fun `canEdit is false when Book#allowMembersEdit is false and you're not the owner`() = runTest {
+    fun `canEdit is false when Book allowMembersEdit is false and you're not the owner`() = runTest {
         val repo = createRepo(
             book = Book(
                 ownerId = "not_my_user",

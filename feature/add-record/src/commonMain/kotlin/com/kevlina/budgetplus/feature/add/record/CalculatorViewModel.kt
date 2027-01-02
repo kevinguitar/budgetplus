@@ -10,8 +10,8 @@ import com.kevlina.budgetplus.core.common.Logger
 import com.kevlina.budgetplus.core.common.MutableEventFlow
 import com.kevlina.budgetplus.core.common.SnackbarSender
 import com.kevlina.budgetplus.core.common.VibratorManager
+import com.kevlina.budgetplus.core.common.expressionPriceString
 import com.kevlina.budgetplus.core.common.formatGroupedInteger
-import com.kevlina.budgetplus.core.common.plainPriceString
 import com.kevlina.budgetplus.core.common.sendEvent
 import com.kevlina.budgetplus.core.settings.api.CalculatorButtonType
 import com.kevlina.budgetplus.core.settings.api.CalculatorSettings
@@ -22,6 +22,8 @@ import com.kevlina.budgetplus.feature.speak.record.SpeakToRecordViewModel
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -44,6 +46,14 @@ class CalculatorViewModel(
      * evaluated safely. [priceText] only holds its locale-formatted rendering for display.
      */
     private var rawText: String = EMPTY_PRICE
+
+    /**
+     * The value of the current expression, updated on every input without waiting for the user to
+     * evaluate it. An unfinished tail is ignored (e.g. "100+" is 100), and it's null when the
+     * expression is invalid (e.g. dividing by zero).
+     */
+    val price: StateFlow<Double?>
+        field = MutableStateFlow<Double?>(0.0)
 
     val needEvaluate: Flow<Boolean> = snapshotFlow { priceText.text }
         .map { text -> text.any { it in operatorChars } }
@@ -118,7 +128,21 @@ class CalculatorViewModel(
     private fun setRawText(raw: String) {
         rawText = raw
         priceText.setTextAndPlaceCursorAtEnd(getPriceText(raw))
+        price.value = calculatePrice(raw)
     }
+
+    private fun calculatePrice(raw: String): Double? {
+        val expression = raw.trimEnd { it in operatorChars || it == CalculatorButton.Dot.text }
+        return when (val result = expressionEvaluator.evaluate(expression.toEvaluable())) {
+            is ExpressionEvaluator.Result.Success -> result.value
+            is ExpressionEvaluator.Result.Error -> null
+        }
+    }
+
+    /** Replaces the displayed operators with the ones [ExpressionEvaluator] understands. */
+    private fun String.toEvaluable(): String = this
+        .replace(CalculatorButton.Multiply.text, '*')
+        .replace(CalculatorButton.Divide.text, '/')
 
     /**
      * Renders [raw] expression into a locale-formatted, display-ready string. Each number segment
@@ -161,9 +185,7 @@ class CalculatorViewModel(
     }
 
     private fun evaluate() {
-        val text = rawText
-            .replace(CalculatorButton.Multiply.text, '*')
-            .replace(CalculatorButton.Divide.text, '/')
+        val text = rawText.toEvaluable()
 
         when (val result = expressionEvaluator.evaluate(text)) {
             is ExpressionEvaluator.Result.Success -> setPrice(result.value)
@@ -175,7 +197,7 @@ class CalculatorViewModel(
     }
 
     fun setPrice(priceNumber: Double) {
-        setRawText(priceNumber.plainPriceString)
+        setRawText(priceNumber.expressionPriceString)
     }
 
     fun clearPrice() {

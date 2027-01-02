@@ -60,6 +60,43 @@ class CalculatorViewModelTest: BaseTest(observeComposeSnapshots = true) {
     }
 
     @Test
+    fun `price follows the expression before it is evaluated`() = runTest {
+        val calculator = createCalculator()
+        assertEquals(0.0, calculator.price.value)
+
+        calculator.input("1000")
+        assertEquals(1000.0, calculator.price.value)
+        calculator.input("+")
+        assertEquals(1000.0, calculator.price.value)
+        calculator.input("500×2")
+        assertEquals(2000.0, calculator.price.value)
+        assertEquals("1,000+500×2", calculator.priceText.text)
+
+        calculator.onInput(CalculatorButton.Delete)
+        assertEquals(1500.0, calculator.price.value)
+
+        calculator.clearPrice()
+        assertEquals(0.0, calculator.price.value)
+    }
+
+    @Test
+    fun `price ignores the trailing dot`() = runTest {
+        val calculator = createCalculator()
+        calculator.input("1+2.")
+        assertEquals(3.0, calculator.price.value)
+    }
+
+    @Test
+    fun `price is null when the expression is invalid`() = runTest {
+        val calculator = createCalculator()
+        calculator.input("5÷0")
+        assertNull(calculator.price.value)
+
+        calculator.input(".5")
+        assertEquals(10.0, calculator.price.value)
+    }
+
+    @Test
     fun `operator should be replaced correctly`() = runTest {
         val calculator = createCalculator()
         calculator.input("3+-1×+÷2")

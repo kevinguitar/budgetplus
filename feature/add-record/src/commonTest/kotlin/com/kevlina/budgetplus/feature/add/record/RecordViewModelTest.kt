@@ -227,6 +227,28 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
+    fun `convertedPrice should convert the result of an unevaluated expression`() = runTest {
+        val currencyExchangeRepo = FakeCurrencyExchangeRepo(preferredCurrencyCode = "EUR")
+        val model = createModel(currencyExchangeRepo = currencyExchangeRepo)
+
+        model.calculatorVm.input("100+100")
+        assertEquals("200.0 EUR", model.convertedPrice.first { it != null })
+        assertEquals("100+100", model.calculatorVm.priceText.text.toString())
+    }
+
+    @Test
+    fun `convertedPrice should be hidden while the expression is invalid`() = runTest {
+        val model = createModel(currencyExchangeRepo = FakeCurrencyExchangeRepo(preferredCurrencyCode = "EUR"))
+
+        model.calculatorVm.input("5")
+        model.convertedPrice.test {
+            assertEquals("5.0 EUR", expectMostRecentItem())
+            model.calculatorVm.input("÷0")
+            assertNull(awaitItem())
+        }
+    }
+
+    @Test
     fun `convertedPrice should show book currency amount when preferred currency is selected`() = runTest {
         val currencyExchangeRepo = FakeCurrencyExchangeRepo(
             preferredCurrencyCode = "EUR",
@@ -507,7 +529,7 @@ class RecordViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
-    fun `speak result fills in the note, price and the mentioned category`() = runTest {
+    fun `speak result fills in the note and price and the mentioned category`() = runTest {
         val categoriesVm = createCategoriesVm()
         val speakToRecordVm = createSpeakToRecordVm(
             statusFlow = flowOf(SpeakToRecordStatus.Transcribed("Food truck 9 dollars"))
