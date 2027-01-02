@@ -308,6 +308,7 @@
     <string name="book_name_title">Book Name</string>
     <string name="book_name_placeholder">My accounting book</string>
     <string name="anonymous_user">Anonymous</string>
+    <string name="name_prompt_message">You show up as “Anonymous” to the members of your book. What should they call you?</string>
     <string name="ads_not_available">No ads available</string>
     <string name="fallback_error_message">Something went wrong, please try again later.</string>
     <string name="notification_permission_hint">Turn on the notification permission in the settings if you change your mind</string>

@@ -742,6 +742,84 @@ class AuthManagerImplTest {
         assertEquals(1000L, manager.userState.value?.createdOn)
     }
 
+    // -- anonymous name tests --
+
+    @Test
+    fun `name from auth replaces the anonymous remote name in any language`() = runTest {
+        listOf("Anonymous", "匿名ユーザー", "익명 사용자", "匿名用戶", "匿名用户", "").forEach { anonymousName ->
+            val authState = FakeAuthState()
+            val userDbClient = FakeUserDbClient()
+            userDbClient.users["user1"] = User(id = "user1", name = anonymousName)
+            val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+
+            authState.authStateFlow.emit(User(id = "user1", name = "Alice"))
+            testScheduler.advanceUntilIdle()
+
+            assertEquals("Alice", userDbClient.users["user1"]?.name)
+            assertEquals("Alice", manager.userState.value?.name)
+        }
+    }
+
+    @Test
+    fun `stored name is kept while fetching the remote user when auth has no name`() = runTest {
+        val preference = FakePreference()
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        userDbClient.users["user1"] = User(id = "user1", name = "Alice")
+        preference.setUser(User(id = "user1", name = "Alice"))
+        val gate = CompletableDeferred<Unit>()
+        userDbClient.getUserGate = gate
+        val manager = createAuthManager(preference = preference, authState = authState, userDbClient = userDbClient)
+
+        authState.authStateFlow.emit(User(id = "user1", name = "Anonymous"))
+        testScheduler.advanceUntilIdle()
+        assertEquals("Alice", manager.userState.value?.name)
+
+        gate.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertEquals("Alice", userDbClient.users["user1"]?.name)
+    }
+
+    /**
+     * Apple provides the name outside of the token, so the auth state change saves the new user as
+     * anonymous. The sign in name could arrive while that update is still in progress.
+     */
+    @Test
+    fun `saveSignInName replaces the anonymous name of a new user`() = runTest {
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        val gate = CompletableDeferred<Unit>()
+        userDbClient.getUserGate = gate
+        val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+
+        val saveJob = launch { manager.saveSignInName(userId = "user1", name = "王小明") }
+        testScheduler.runCurrent()
+        authState.authStateFlow.emit(User(id = "user1", name = "Anonymous", createdOn = 1000L))
+        testScheduler.runCurrent()
+        gate.complete(Unit)
+        saveJob.join()
+
+        assertEquals("王小明", authState.lastUpdatedDisplayName)
+        assertEquals("王小明", userDbClient.users["user1"]?.name)
+        assertEquals("王小明", manager.userState.value?.name)
+        assertEquals(1000L, userDbClient.users["user1"]?.createdOn)
+    }
+
+    @Test
+    fun `saveSignInName keeps the name that the user already has`() = runTest {
+        val authState = FakeAuthState()
+        val userDbClient = FakeUserDbClient()
+        userDbClient.users["user1"] = User(id = "user1", name = "Nickname")
+        val manager = createAuthManager(authState = authState, userDbClient = userDbClient)
+        authState.authStateFlow.emit(User(id = "user1", name = "Anonymous"))
+        testScheduler.advanceUntilIdle()
+
+        manager.saveSignInName(userId = "user1", name = "Alice")
+
+        assertEquals("Nickname", userDbClient.users["user1"]?.name)
+        assertEquals("Nickname", manager.userState.value?.name)
+    }
+
     // -- isPremium tests --
 
     @Test

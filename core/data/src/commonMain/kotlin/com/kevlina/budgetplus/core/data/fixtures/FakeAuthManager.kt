@@ -18,7 +18,14 @@ class FakeAuthManager(
 
     override fun requireUserId(): String = requireNotNull(userId) { "User id is null" }
 
+    var renameUserError: Exception? = null
+
     override suspend fun renameUser(newName: String) {
+        renameUserError?.let { throw it }
+        userState.value = userState.value?.copy(name = newName)
+    }
+
+    override suspend fun saveSignInName(userId: String, name: String) {
         error("Not yet implemented")
     }
 

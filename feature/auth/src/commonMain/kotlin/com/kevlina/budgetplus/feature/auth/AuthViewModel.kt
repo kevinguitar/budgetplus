@@ -3,9 +3,11 @@ package com.kevlina.budgetplus.feature.auth
 import androidx.lifecycle.ViewModel
 import budgetplus.core.common.generated.resources.Res
 import budgetplus.core.common.generated.resources.auth_success
+import com.kevlina.budgetplus.core.common.Logger
 import com.kevlina.budgetplus.core.common.MetaAppEvents
 import com.kevlina.budgetplus.core.common.SnackbarSender
 import com.kevlina.budgetplus.core.common.Tracker
+import com.kevlina.budgetplus.core.data.AuthManager
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.AuthResult
 import dev.gitlive.firebase.auth.FirebaseAuth
@@ -34,6 +36,7 @@ class CommonAuthViewModel(
     private val tracker: Tracker,
     private val metaAppEvents: MetaAppEvents,
     private val authSuccessNavigation: AuthSuccessNavigation,
+    private val authManager: AuthManager,
 ) {
     val isLoading: StateFlow<Boolean>
         field = MutableStateFlow(false)
@@ -63,7 +66,11 @@ class CommonAuthViewModel(
         }
     }
 
-    suspend fun proceedAppleSignIn(idToken: String, rawNonce: String) {
+    /**
+     *  @param fullName Apple only provides it when the user authorizes the app for the first time, and
+     *  it isn't in the [idToken], so Firebase Auth doesn't know it.
+     */
+    suspend fun proceedAppleSignIn(idToken: String, rawNonce: String, fullName: String?) {
         tracker.logEvent("sign_in_with_apple")
 
         val credential = OAuthProvider.credential(
@@ -74,11 +81,24 @@ class CommonAuthViewModel(
         try {
             isLoading.value = true
             val result = auth.signInWithCredential(credential)
+            val user = result.user
+            if (user != null && user.displayName.isNullOrBlank() && !fullName.isNullOrBlank()) {
+                saveSignInName(userId = user.uid, name = fullName)
+            }
             onLoginCompleted(result, method = "apple")
         } catch (e: Exception) {
             snackbarSender.sendError(e)
         } finally {
             isLoading.value = false
+        }
+    }
+
+    private suspend fun saveSignInName(userId: String, name: String) {
+        try {
+            authManager.saveSignInName(userId = userId, name = name)
+        } catch (e: Exception) {
+            // The user is signed in already, they can still rename themselves.
+            Logger.e(e, "Failed to save the sign in name")
         }
     }
 

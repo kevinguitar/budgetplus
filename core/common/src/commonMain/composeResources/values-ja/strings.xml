@@ -300,6 +300,7 @@
     <string name="book_name_title">帳簿の名前</string>
     <string name="book_name_placeholder">私の帳簿</string>
     <string name="anonymous_user">匿名ユーザー</string>
+    <string name="name_prompt_message">帳簿のメンバーには「匿名ユーザー」と表示されています。表示する名前を入力してください。</string>
     <string name="ads_not_available">現在表示できる広告はありません</string>
     <string name="fallback_error_message">エラーが発生しました、後でもう一度お試しください</string>
     <string name="notification_permission_hint">もし、気が変わったら、設定で通知の権限を有効にしてください</string>

@@ -26,6 +26,8 @@ import platform.AuthenticationServices.ASAuthorizationScopeFullName
 import platform.AuthenticationServices.ASPresentationAnchor
 import platform.CoreCrypto.CC_SHA256
 import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
+import platform.Foundation.NSPersonNameComponentsFormatter
+import platform.Foundation.NSPersonNameComponentsFormatterStyleDefault
 import platform.Security.SecRandomCopyBytes
 import platform.Security.errSecSuccess
 import platform.Security.kSecRandomDefault
@@ -122,10 +124,18 @@ actual class AuthViewModel(
             }
 
             val idToken = idTokenData.toByteString().toByteArray().decodeToString()
+            // The formatter puts the family name first for the names that need it, e.g. Chinese.
+            val fullName = credential.fullName?.let { components ->
+                NSPersonNameComponentsFormatter.localizedStringFromPersonNameComponents(
+                    components = components,
+                    style = NSPersonNameComponentsFormatterStyleDefault,
+                    options = 0u
+                ).trim()
+            }
 
             coroutineScope.launch {
                 try {
-                    commonAuthViewModel.proceedAppleSignIn(idToken, rawNonce)
+                    commonAuthViewModel.proceedAppleSignIn(idToken, rawNonce, fullName)
                 } finally {
                     onComplete()
                 }

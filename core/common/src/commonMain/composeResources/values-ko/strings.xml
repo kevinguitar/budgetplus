@@ -300,6 +300,7 @@
     <string name="book_name_title">가계부 이름</string>
     <string name="book_name_placeholder">나의 가계부</string>
     <string name="anonymous_user">익명 사용자</string>
+    <string name="name_prompt_message">가계부 멤버에게 「익명 사용자」로 표시되고 있습니다. 표시할 이름을 입력해 주세요.</string>
     <string name="ads_not_available">현재 광고 없음</string>
     <string name="fallback_error_message">오류가 발생했습니다. 잠시 후 다시 시도하세요</string>
     <string name="notification_permission_hint">마음이 바뀌면 설정에서 알림 권한을 켜 주세요</string>
