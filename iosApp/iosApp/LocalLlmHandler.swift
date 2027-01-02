@@ -87,18 +87,11 @@ final class LocalLlmHandler: NSObject, LocalLlmDelegate {
             dependencies: []
         )
 
-        // The iOS 27 SDK renamed the label. Remove the fallback once CI no longer builds with Xcode 26.
-        #if compiler(>=6.4)
-        let options = GenerationOptions(samplingMode: .greedy)
-        #else
-        let options = GenerationOptions(sampling: .greedy)
-        #endif
-
         let session = LanguageModelSession(instructions: instructions)
         let response = try await session.respond(
             to: text,
             schema: schema,
-            options: options
+            options: GenerationOptions(samplingMode: .greedy)
         )
         let content = response.content
         return (
