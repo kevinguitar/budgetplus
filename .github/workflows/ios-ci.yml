@@ -10,6 +10,10 @@ jobs:
     # restore the ddata-v4 cache key, which holds the Xcode 27 DerivedData.
     runs-on: macos-26
     timeout-minutes: 90
+    permissions:
+      contents: read
+      # Publishes the unit test results as a check run.
+      checks: write
 
     steps:
       - uses: actions/checkout@v7
@@ -96,3 +100,37 @@ jobs:
           path: build/ios-ui-test-app.tar.gz
           if-no-files-found: error
           retention-days: 1
+
+      # The common tests compiled for Kotlin/Native. Runs after the app build to reuse its compiled Kotlin code.
+      - name: Run iOS unit tests
+        env:
+          # SwiftPM import does not support Gradle build caching yet (KT-84827).
+          GRADLE_OPTS: -Dorg.gradle.caching=false
+        run: ./gradlew iosSimulatorArm64Test --continue --parallel
+
+      # List the module folders instead of using **, the root build folder holds the huge
+      # SPM/DerivedData trees.
+      - name: Publish unit test results
+        if: ${{ !cancelled() }}
+        uses: dorny/test-reporter@v3
+        with:
+          name: iOS unit test results
+          path: 'core/*/build/test-results/iosSimulatorArm64Test/TEST-*.xml,feature/*/build/test-results/iosSimulatorArm64Test/TEST-*.xml,shared/build/test-results/iosSimulatorArm64Test/TEST-*.xml'
+          reporter: java-junit
+          fail-on-error: false
+          fail-on-empty: false
+
+      - name: Upload unit test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-unit-test-reports
+          path: |
+            core/*/build/reports/tests/
+            core/*/build/test-results/
+            feature/*/build/reports/tests/
+            feature/*/build/test-results/
+            shared/build/reports/tests/
+            shared/build/test-results/
+          if-no-files-found: warn
+          retention-days: 7

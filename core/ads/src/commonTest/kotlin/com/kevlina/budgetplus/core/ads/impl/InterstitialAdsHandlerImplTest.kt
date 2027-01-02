@@ -45,7 +45,7 @@ class InterstitialAdsHandlerImplTest {
     )
 
     @Test
-    fun `legacy defaults show the record saved and csv export ads, even to new users`() =
+    fun `legacy defaults show the record saved and csv export ads even to new users`() =
         runTest(UnconfinedTestDispatcher()) {
             val newUser = oldUser.copy(createdOn = Clock.System.now().toEpochMilliseconds())
             val handler = createHandler(user = newUser, remoteConfig = emptyMap())

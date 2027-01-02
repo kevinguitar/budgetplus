@@ -99,7 +99,7 @@ class InterstitialFrequencyPolicyTest {
     }
 
     @Test
-    fun `zero values mean no frequency limits, the legacy behavior`() {
+    fun `zero values mean no frequency limits as the legacy behavior`() {
         val result = InterstitialFrequencyPolicy.skipReason(
             frequency = InterstitialFrequency(
                 minInterval = 0.minutes,

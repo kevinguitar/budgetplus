@@ -35,5 +35,9 @@ actual val Double.plainPriceString: String
         .stripTrailingZeros()
         .toPlainString()
 
+// BigDecimal's plain string is already locale independent.
+actual val Double.expressionPriceString: String
+    get() = plainPriceString
+
 actual fun formatGroupedInteger(value: Long): String =
     NumberFormat.getIntegerInstance().format(value)

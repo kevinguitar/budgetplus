@@ -152,7 +152,7 @@ class RecordWidgetViewModelTest : BaseTest(useUnconfinedDispatcher = true) {
     }
 
     @Test
-    fun `editing a widget lists its items first, including the ones no longer frequent`() = runTest {
+    fun `editing a widget lists its items first including the ones no longer frequent`() = runTest {
         val rent = RecordWidgetItem(RecordType.Expense, "Rent", "Rent")
         configStore.save(existingConfig(items = listOf(rent, lunch)))
 

@@ -3,7 +3,6 @@ package com.kevlina.budgetplus.feature.add.record
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.runtime.snapshotFlow
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
@@ -32,7 +31,6 @@ import com.kevlina.budgetplus.core.common.nav.BookDest
 import com.kevlina.budgetplus.core.common.nav.BookDest.CurrencyPicker.Purpose
 import com.kevlina.budgetplus.core.common.nav.NavController
 import com.kevlina.budgetplus.core.common.now
-import com.kevlina.budgetplus.core.common.parseToPrice
 import com.kevlina.budgetplus.core.common.sendEvent
 import com.kevlina.budgetplus.core.common.withCurrentTime
 import com.kevlina.budgetplus.core.data.AuthManager
@@ -156,16 +154,12 @@ internal class RecordViewModel(
      * currency amount, and vice versa.
      */
     val convertedPrice = combine(
-        snapshotFlow { calculatorVm.priceText.text },
+        calculatorVm.price,
         bookRepo.bookState.map { it?.currencyCode },
         currencyExchangeRepo.exchangeRateChange.onStart { emit(Unit) },
         selectedCurrency,
-    ) { priceText, _, _, selected ->
-        val price = try {
-            priceText.parseToPrice()
-        } catch (_: Exception) {
-            return@combine null
-        }
+    ) { price, _, _, selected ->
+        if (price == null) return@combine null
         when (selected) {
             SelectedCurrency.Book -> {
                 currencyExchangeRepo.formatCurrency(
@@ -362,14 +356,14 @@ internal class RecordViewModel(
 
     private fun record() {
         val category = categoriesVm.category.value
-        val price = calculatorVm.priceText.text.parseToPrice()
+        val price = calculatorVm.price.value
 
         if (category == null) {
             viewModelScope.launch { snackbarSender.send(message = Res.string.record_empty_category) }
             return
         }
 
-        if (price <= 0.0) {
+        if (price == null || price <= 0.0) {
             viewModelScope.launch { snackbarSender.send(Res.string.record_empty_price) }
             return
         }
